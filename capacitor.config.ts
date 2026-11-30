@@ -8,6 +8,11 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#0b0b0d',
   plugins: {
+    // Inicio de sesión con Google en la APK: la sesión la gestiona el SDK web de Firebase.
+    FirebaseAuthentication: {
+      skipNativeAuth: true,
+      providers: ['google.com'],
+    },
     LocalNotifications: {
       smallIcon: 'ic_stat_rest',
       iconColor: '#c6f432',

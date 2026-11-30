@@ -8,3 +8,6 @@ dev-dist
 *.jks
 *.keystore
 FUERZA_KEYSTORE*
+
+# Configuración de Firebase para Android: llega desde un secreto de GitHub en la compilación
+android/app/google-services.json
