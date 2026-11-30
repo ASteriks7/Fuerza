@@ -58,6 +58,8 @@ El inicio de sesión de Google en la APK es nativo y necesita que Firebase conoz
    ```
 
    Copia **SHA-1** y **SHA-256**.
+
+   > ¿No tienes el archivo `.p12` a mano? No hace falta: ejecuta el workflow **Compilar APK Android** y abre la ejecución en *Actions*. El resumen de la ejecución (y el paso «Mostrar huellas de la firma») muestra **SHA1** y **SHA256**.
 2. En Firebase: **Configuración del proyecto → Tus apps → Agregar app → Android**.
    - Nombre del paquete: `io.github.asteriks7.fuerza`
    - Pega las huellas SHA-1 y SHA-256 (se pueden añadir después en *Huellas digitales del certificado*).

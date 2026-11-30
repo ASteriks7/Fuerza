@@ -60,6 +60,21 @@ jobs:
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fuerza.p12"
 
+      - name: Mostrar huellas de la firma (para Firebase)
+        env:
+          FUERZA_KEYSTORE_PASSWORD: ${{ secrets.FUERZA_KEYSTORE_PASSWORD }}
+        run: |
+          # Las huellas SHA no son secretas: sirven para registrar la app en Firebase (docs/NUBE.md, sección 3).
+          keytool -list -v -keystore "$RUNNER_TEMP/fuerza.p12" -alias fuerza -storetype PKCS12 \
+            -storepass:env FUERZA_KEYSTORE_PASSWORD | grep -E "SHA1:|SHA256:" \
+            | sed 's/^ *//' | tee "$RUNNER_TEMP/huellas.txt"
+          {
+            echo "### Huellas de firma (Firebase)"
+            echo '```'
+            cat "$RUNNER_TEMP/huellas.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Compilar APK firmada
         working-directory: android
         env:
