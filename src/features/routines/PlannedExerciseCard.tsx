@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, Minus, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Minus, MoreVertical, Plus, Trash2, X } from 'lucide-react';
 import { db } from '../../db/schema';
 import type { Exercise, LoadTarget, PlannedExercise, PlannedSet, SetType } from '../../db/types';
 import { getReference1RM } from '../../db/routines';
@@ -11,6 +11,7 @@ import { fmtClock, fmtNum, parseNum } from '../../lib/format';
 import { SET_TYPE_ORDER, SET_TYPES, setLabels } from '../../lib/labels';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { NumInput } from '../../components/ui/NumInput';
+import { ExerciseGuideSheet } from '../exercises/ExerciseGuideSheet';
 
 interface Props {
   pe: PlannedExercise;
@@ -32,6 +33,7 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
   const { loadIncrement, restWorkingSec } = useSettings();
   const ref = useLiveQuery(() => getReference1RM(pe.exerciseId), [pe.exerciseId]);
   const [menu, setMenu] = useState(false);
+  const [guide, setGuide] = useState(false);
   const [oneRmSheet, setOneRmSheet] = useState(false);
   const [oneRmText, setOneRmText] = useState('');
 
@@ -97,6 +99,11 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
               : 'Sin 1RM de referencia · fijar'}
           </button>
         </div>
+        {exercise && (
+          <button onClick={() => setGuide(true)} className="grid size-11 shrink-0 place-items-center text-muted" aria-label="Cómo se hace">
+            <CircleHelp size={22} />
+          </button>
+        )}
         <button onClick={() => setMenu(true)} className="grid size-11 shrink-0 place-items-center text-muted" aria-label="Opciones">
           <MoreVertical size={22} />
         </button>
@@ -175,6 +182,8 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
       <button onClick={addSet} className="btn btn-ghost mt-2 h-11 w-full text-sm">
         <Plus size={18} /> Agregar serie
       </button>
+
+      {exercise && <ExerciseGuideSheet open={guide} onClose={() => setGuide(false)} exercise={exercise} />}
 
       <BottomSheet open={menu} onClose={() => setMenu(false)} title={exercise?.name}>
         <div className="flex flex-col gap-2 pb-2">

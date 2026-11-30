@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, Disc3, Minus, MoreVertical, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Disc3, Minus, MoreVertical, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { useSettings } from '../../db/settings';
 import { suggestNext } from '../../domain/progression';
 import { PlateCalculator } from '../plates/PlateCalculator';
@@ -12,6 +12,7 @@ import { fmtNum } from '../../lib/format';
 import { SET_TYPE_ORDER, SET_TYPES, setLabels } from '../../lib/labels';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { ExerciseGuideSheet } from '../exercises/ExerciseGuideSheet';
 import { SET_GRID, SetRow } from './SetRow';
 
 interface Props {
@@ -30,6 +31,7 @@ type Sheet =
   | { kind: 'rpe'; setId: number }
   | { kind: 'menu' }
   | { kind: 'plates' }
+  | { kind: 'guide' }
   | null;
 
 export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restSec, deload }: Props) {
@@ -100,6 +102,13 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
             </button>
           )}
           <button
+            onClick={() => setSheet({ kind: 'guide' })}
+            className="grid size-11 place-items-center text-muted"
+            aria-label="Cómo se hace"
+          >
+            <CircleHelp size={22} />
+          </button>
+          <button
             onClick={() => setSheet({ kind: 'menu' })}
             className="grid size-11 place-items-center text-muted"
             aria-label="Opciones del ejercicio"
@@ -166,6 +175,8 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
       <button onClick={() => addSet(workoutId, exercise.id)} className="btn btn-ghost mt-2 h-11 w-full text-sm">
         <Plus size={18} /> Agregar serie
       </button>
+
+      <ExerciseGuideSheet open={sheet?.kind === 'guide'} onClose={close} exercise={exercise} />
 
       {/* Tipo de serie */}
       <BottomSheet open={sheet?.kind === 'type'} onClose={close} title="Tipo de serie">
