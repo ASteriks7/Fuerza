@@ -6,6 +6,7 @@ import { beep, notificationsSupported, requestNotifyPermission, unlockAudio, vib
 import { fmtClock, fmtNum } from '../../lib/format';
 import { Toggle } from '../../components/ui/Toggle';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { CloudSection } from './CloudSection';
 
 export function SettingsPage() {
   const s = useSettings();
@@ -120,10 +121,12 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <CloudSection />
+
       <section className="card flex flex-col gap-2 p-4">
         <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">Respaldo</h2>
         <p className="text-sm text-muted">
-          Tus datos solo viven en este dispositivo. Exporta un respaldo de vez en cuando.
+          Tus datos viven en este dispositivo (y en la nube si activas la sincronización). Exporta un respaldo de vez en cuando.
         </p>
         <button onClick={doExport} className="btn btn-ghost w-full">
           <Download size={20} /> Exportar JSON
