@@ -54,6 +54,10 @@ export interface Exercise {
   /** 1RM manual (kg) para calcular cargas por %. Si no hay, se usa el mejor e1RM reciente. */
   oneRepMax?: number;
   muscles?: MuscleMap;
+  /** Explicación propia de cómo se hace (opcional). Tiene prioridad sobre la guía integrada. */
+  howTo?: string;
+  /** Enlace propio a un video o imagen de referencia (opcional, solo http/https). */
+  videoUrl?: string;
   isCustom: boolean;
   /** 0 | 1 para poder indexarlo (IndexedDB no indexa booleanos). */
   archived: 0 | 1;

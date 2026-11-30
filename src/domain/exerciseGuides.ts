@@ -1,0 +1,148 @@
+import type { Exercise } from '../db/types';
+import { normalizeName } from './routineImport';
+
+// Guías breves de ejercicios: cómo se hace, puntos clave y error típico.
+// Se buscan por nombre (sin tildes ni mayúsculas), así también sirven para los
+// ejercicios que se crean al importar una rutina. Son orientación general, no
+// reemplazan a un entrenador ni a un profesional de la salud.
+
+export interface Guide {
+  /** Qué hay que hacer, en 1-3 frases. */
+  how: string;
+  /** Puntos clave para sentir o vigilar. */
+  cues?: string[];
+  /** Error más común. */
+  mistake?: string;
+}
+
+const g = (how: string, cues?: string[], mistake?: string): Guide => ({ how, ...(cues && { cues }), ...(mistake && { mistake }) });
+
+const GUIDES: Record<string, Guide> = {
+  /* ---------------- Levantamientos principales ---------------- */
+  Sentadilla: g(
+    'Barra sobre los trapecios (barra alta). Baja controlado hasta la profundidad que domines con la espalda neutra y sube empujando el suelo.',
+    ['Pies a la anchura de los hombros, puntas ligeramente abiertas', 'Rodillas siguen la línea de los pies', 'Abdomen firme antes de bajar'],
+    'Dejar que la espalda baja se redondee abajo o que las rodillas se vayan hacia dentro.',
+  ),
+  'Sentadilla low bar': g('Barra sobre la parte trasera de los hombros, tronco algo más inclinado. Baja y sube con la cadera atrás.', ['Codos atrás y muñecas lo más neutras posible'], 'Forzar un agarre que molesta la muñeca o el hombro.'),
+  'Sentadilla con pausa': g(
+    'Sentadilla normal con una pausa de 1-2 s abajo, sin relajar el tronco, y subida sin rebote.',
+    ['Mantén el abdomen firme durante la pausa', 'Sube empujando el suelo, sin dar un tirón'],
+    'Relajar la espalda en la pausa y usar el rebote para salir.',
+  ),
+  'Sentadilla frontal': g('Barra apoyada en los hombros por delante, codos altos. Baja vertical y sube manteniendo el tronco erguido.', ['Codos altos todo el recorrido'], 'Dejar caer los codos y perder la barra hacia delante.'),
+  'Sentadilla a cajón': g(
+    'Baja con la cadera atrás hasta sentarte en el cajón controlando, haz una breve pausa sin relajar el tronco y sube.',
+    ['Sentarse controlado, no dejarse caer', 'Canillas casi verticales abajo'],
+    'Relajar la espalda al sentarte o rebotar contra el cajón.',
+  ),
+  'Sentadilla Zercher': g('Barra en el pliegue de los codos, pegada al abdomen. Baja con el tronco erguido y sube sin soltar los codos.', ['Codos juntos y abdomen firme'], 'Dejar que la barra ruede hacia fuera del cuerpo.'),
+  'Sentadilla goblet': g('Mancuerna pegada al pecho con las dos manos. Baja entre las rodillas con el tronco erguido y sube.', ['Codos dentro de las rodillas', 'Talones apoyados'], 'Levantar los talones o redondear la espalda abajo.'),
+  'Sentadilla hack': g(
+    'Espalda y hombros apoyados en la máquina. Baja controlado hasta un rango cómodo y empuja la plataforma sin bloquear las rodillas de golpe.',
+    ['Pies a la anchura de los hombros', 'Mantén la espalda baja pegada al respaldo'],
+    'Despegar la cadera del respaldo abajo.',
+  ),
+  'Belt squat': g(
+    'El peso cuelga de un cinturón en la cadera, sin carga sobre la columna. Baja con el tronco erguido y sube empujando la plataforma.',
+    ['Buena opción para las piernas con poca carga axial', 'Pies a la anchura de los hombros'],
+    'Inclinarse hacia delante en vez de bajar vertical.',
+  ),
+  'Press banca': g(
+    'Acostado, escápulas juntas y abajo. Baja la barra al pecho con los codos a unos 45-60° del cuerpo y empuja.',
+    ['Pies firmes en el suelo', 'Muñecas rectas sobre los codos'],
+    'Abrir demasiado los codos y perder la posición de los hombros.',
+  ),
+  'Press banca con pausa larga': g(
+    'Baja controlado (unos 2 s), toca el pecho sin hundir el esternón, mantén 1 s sin relajarte y empuja.',
+    ['Escápulas juntas y abajo', 'Toca, no apoyes el peso', 'Si sientes dolor agudo en el pectoral, baja la carga o detente'],
+    'Rebotar en el pecho o dejar caer el peso en la pausa.',
+  ),
+  'Press banca Spoto': g('Baja la barra y detenla 1-2 cm sobre el pecho, sin tocarlo. Mantén 1 s y empuja.', ['Control total en la bajada', 'Codos estables'], 'Tocar el pecho o perder la tensión en la pausa.'),
+  'Press banca desde pines': g(
+    'La barra parte desde pines en el rack, a media altura. Cada repetición empieza desde parado, sin energía de rebote.',
+    ['Escápulas juntas y abajo', 'Empuja explosivo pero controlado'],
+    'Colocar los pines tan altos que se acorte demasiado el recorrido que quieres trabajar.',
+  ),
+  'Peso muerto': g(
+    'Barra pegada a las espinillas, espalda neutra. Empuja el suelo con las piernas y extiende la cadera. Baja con control.',
+    ['Barra pegada al cuerpo durante todo el recorrido', 'Abdomen firme antes de tirar', 'Si el dolor lumbar baja a la pierna, detente'],
+    'Tirar con la espalda redondeada o despegar la cadera antes que los hombros.',
+  ),
+  'Peso muerto rumano': g('Con rodillas ligeramente flexionadas, lleva la cadera atrás y baja la barra pegada a las piernas hasta sentir los isquios. Sube empujando la cadera.', ['Espalda neutra', 'Baja hasta donde mantengas la espalda recta'], 'Redondear la espalda para bajar más.'),
+  'Push press': g('Barra a la altura de los hombros. Flexiona un poco las rodillas, extiéndelas con fuerza y empuja la barra por encima de la cabeza.', ['Torso vertical', 'Termina con la barra sobre la cadera, brazos extendidos'], 'Arquear la espalda baja para ayudar al empuje.'),
+  'Press militar': g('De pie, barra a la altura de los hombros. Empuja hacia arriba con glúteos y abdomen firmes, sin impulso de piernas.', ['Cabeza hacia delante al pasar la barra', 'Costillas abajo'], 'Arquear la espalda baja.'),
+  'Remo Pendlay': g('Tronco paralelo al suelo. Tira la barra desde el suelo al abdomen y bájala hasta apoyarla cada repetición.', ['Espalda neutra y tronco fijo', 'Codos cerca del cuerpo'], 'Balancear el tronco para subir la barra.'),
+  Dominadas: g('Cuelga con agarre firme, escápulas hacia abajo. Sube hasta pasar la barbilla y baja controlado.', ['Piensa en llevar los codos a los bolsillos', 'Baja hasta brazos casi extendidos'], 'Balancearse (kipping) en una serie estricta.'),
+
+  /* ---------------- Accesorios ---------------- */
+  'Remo en polea baja': g('Sentado, pecho alto. Tira del agarre hacia el abdomen juntando las escápulas y vuelve controlado.', ['Tronco quieto', 'Codos cerca del cuerpo'], 'Balancear el tronco hacia atrás.'),
+  'Remo con mancuerna': g('Una mano y rodilla apoyadas en un banco, espalda neutra. Tira de la mancuerna hacia la cadera y bájala controlado.', ['Codo cerca del cuerpo', 'Hombros paralelos al suelo'], 'Rotar el tronco para subir más peso.'),
+  'Elevaciones laterales': g('Con mancuernas ligeras, sube los brazos hacia los lados hasta la altura de los hombros y baja lento.', ['Codos ligeramente flexionados', 'Sube liderando con el codo'], 'Usar impulso del tronco.'),
+  'Face pull': g('Con polea alta y cuerda, tira hacia la cara abriendo los codos y rotando los hombros hacia afuera. Vuelve controlado.', ['Codos altos', 'Aprieta la espalda alta'], 'Tirar con demasiado peso y echar el tronco atrás.'),
+  'Extensión de tríceps en polea': g('Codos pegados al cuerpo. Extiende los brazos hacia abajo y vuelve controlado sin que suban los codos.', ['Solo se mueve el antebrazo'], 'Despegar los codos o inclinarse sobre la barra.'),
+  'Jalón al pecho': g('Agarre algo más ancho que los hombros. Tira de la barra hacia la parte alta del pecho llevando los codos abajo.', ['Pecho alto', 'Sin balancear'], 'Echarse hacia atrás para tirar con el tronco.'),
+  'Curl femoral': g('En la máquina, flexiona las rodillas llevando el talón hacia los glúteos y vuelve lento.', ['Cadera pegada al asiento', 'Bajada de unos 2-3 s'], 'Despegar la cadera para ayudarse.'),
+  'Hip thrust': g('Espalda alta apoyada en un banco, barra sobre la cadera. Empuja con los glúteos hasta alinear tronco y muslos y baja controlado.', ['Mentón hacia el pecho', 'Apretar glúteos arriba, sin arquear la lumbar'], 'Arquear la espalda baja para subir más.'),
+  'Curl con barra': g('De pie, codos pegados. Sube la barra flexionando los codos y baja lento. Usa barra Z si molesta la muñeca.', ['Sin balanceo', 'Bajada de unos 3 s'], 'Balancear el tronco.'),
+  Plancha: g('Apoyo en antebrazos o manos, cuerpo en línea. Aprieta abdomen y glúteos y mantén el tiempo indicado.', ['Costillas abajo', 'Empuja el suelo con los antebrazos'], 'Hundir la lumbar o subir la cadera.'),
+  'Rueda abdominal': g('De rodillas, rueda hacia delante con abdomen firme y vuelve sin arquear la espalda.', ['Rango corto al empezar'], 'Dejar caer la lumbar al extenderse.'),
+
+  /* ---------------- Movilidad y habilidades ---------------- */
+  'Círculos de muñeca (CARs)': g('Con el puño cerrado, dibuja el círculo más grande y lento que puedas con la muñeca, sin mover el antebrazo. Cambia de sentido.', ['Lento y controlado', 'Solo dentro de un rango sin dolor']),
+  'Balanceo de muñeca en cuadrupedia': g('A cuatro apoyos con las manos en el suelo, desplaza el peso hacia delante y atrás sobre las muñecas. Cambia la dirección de los dedos: al frente, afuera, atrás.', ['Rango cómodo', 'Si hay dolor, apoya sobre los puños o con las manos en un banco']),
+  'Estiramiento de flexores y extensores de antebrazo': g('Con el brazo extendido, lleva la mano hacia atrás con ayuda de la otra y mantén 20 s. Luego llévala hacia abajo y mantén otros 20 s.', ['Estiramiento suave, sin dolor agudo']),
+  'Puños y dedos abiertos': g('Cierra el puño con fuerza y luego abre la mano con los dedos bien extendidos. Repite rápido y controlado.', ['Activa antebrazos antes de entrenar']),
+  'Balanceo atrás en cuadrupedia': g('A cuatro apoyos, lleva la cadera hacia los talones manteniendo la espalda neutra y vuelve.', ['Rango donde la espalda no se redondea']),
+  'Bird-dog': g('A cuatro apoyos, estira un brazo y la pierna contraria manteniendo la pelvis y la espalda quietas. Vuelve y cambia de lado.', ['Pelvis sin rotar', 'Pausa de 1-2 s extendido'], 'Arquear la lumbar al subir la pierna.'),
+  '90/90 cambios de lado': g('Sentado con ambas rodillas a 90° en el suelo. Rota las caderas para pasar las rodillas al otro lado sin usar las manos si puedes.', ['Espalda alta erguida', 'Rango cómodo']),
+  "World's greatest stretch": g('En zancada profunda, apoya la mano del lado de la pierna adelantada, abre el torso hacia ese lado y mira hacia arriba. Vuelve y cambia.', ['Rodilla de atrás sobre un cojín si molesta', 'Respira lento al abrir']),
+  'Band pull-apart': g('Con una banda elástica a la altura del pecho y los brazos extendidos, sepárala llevando las manos hacia los lados. Vuelve controlado.', ['Junta las escápulas', 'Sin encoger los hombros']),
+  'Círculos de hombro (CARs)': g('Con el brazo al lado, dibuja el círculo más grande y lento posible con el hombro, sin mover el tronco. Cambia de sentido.', ['Controlado, dentro de un rango sin dolor']),
+  'Colgado activo en barra': g('Cuelga de la barra y baja las escápulas, alejando las orejas de los hombros, sin doblar los codos. Mantén el tiempo indicado.', ['Hombros activos, no colgar pasivo', 'Agarre firme']),
+  'Rotación torácica en cuadrupedia': g('A cuatro apoyos, pasa un brazo por debajo del cuerpo ("thread the needle") y gira el torso. Luego abre ese brazo hacia el techo.', ['La cadera no se mueve', 'Mirada siguiendo la mano']),
+  'Estiramiento de flexor de cadera en media rodilla': g('En media rodilla (cojín bajo la rodilla de apoyo), retrae ligeramente la pelvis, aprieta el glúteo y desplaza el cuerpo hacia delante hasta sentir el estiramiento en la cadera.', ['Costillas abajo', 'Sin arquear la lumbar']),
+  'Balanceo de rana (frog rock)': g('A cuatro apoyos con las rodillas abiertas y los pies hacia afuera. Lleva la cadera hacia atrás y vuelve, sintiendo el interior de los muslos.', ['Rango cómodo', 'Espalda neutra']),
+  'Hollow body': g('Acostado boca arriba, lumbar pegada al suelo, eleva hombros y piernas ligeramente. Mantén sin despegar la espalda baja.', ['Rodillas flexionadas si molesta la lumbar', 'Costillas hacia la pelvis'], 'Dejar que la lumbar se despegue del suelo.'),
+  'Curl de muñeca (flexión) con mancuerna': g('Antebrazo apoyado en un banco, palma arriba. Flexiona la muñeca subiendo la mancuerna y baja lento (3 s).', ['Empieza con 2-4 kg', 'Antebrazo quieto']),
+  'Extensión de muñeca (curl inverso) con mancuerna': g('Antebrazo apoyado en un banco, palma abajo. Sube la mano extendiendo la muñeca y baja lento (3 s).', ['Empieza con 2-4 kg', 'Sin dolor']),
+  'Pronación y supinación con mancuerna': g('Con el codo apoyado y la mancuerna sujeta por un extremo, gira el antebrazo palma arriba y palma abajo de forma lenta.', ['Peso muy ligero', 'Solo gira el antebrazo']),
+  'Pike hold': g('En posición de V invertida, caderas altas, brazos y piernas casi rectos. Mantén empujando el suelo con los hombros.', ['Empuja el suelo', 'Costillas hacia dentro']),
+  'Parada de manos con pecho a la pared': g('Apoya las manos a 15-20 cm de la pared y sube los pies por la pared hasta quedar con el pecho hacia ella. Mantén cuerpo en línea, empujando el suelo.', ['Glúteos y abdomen apretados', 'Si la muñeca marca más de 3/10, termina el bloque'], 'Arquear la espalda baja y abrir las costillas.'),
+};
+
+const BY_NAME = new Map<string, Guide>(Object.entries(GUIDES).map(([k, v]) => [normalizeName(k), v]));
+
+/** Guía integrada para un nombre de ejercicio (sin tildes ni mayúsculas), si existe. */
+export function builtInGuide(name: string): Guide | undefined {
+  return BY_NAME.get(normalizeName(name));
+}
+
+/** Guía para mostrar: la explicación propia del ejercicio manda sobre la integrada. */
+export function guideFor(exercise: Pick<Exercise, 'name' | 'howTo'>): Guide | undefined {
+  const own = exercise.howTo?.trim();
+  if (own) return { how: own };
+  return builtInGuide(exercise.name);
+}
+
+/** Solo se aceptan enlaces http/https (evita javascript: y similares). */
+export function safeUrl(raw: string | undefined): string | undefined {
+  const t = raw?.trim();
+  if (!t) return undefined;
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Enlace a un video: el propio del ejercicio o una búsqueda en YouTube con su nombre. */
+export function videoLink(exercise: Pick<Exercise, 'name' | 'videoUrl'>): string {
+  return safeUrl(exercise.videoUrl) ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exercise.name} técnica`)}`;
+}
+
+/** Búsqueda de imágenes de referencia. */
+export function imagesLink(exercise: Pick<Exercise, 'name'>): string {
+  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${exercise.name} ejercicio`)}`;
+}

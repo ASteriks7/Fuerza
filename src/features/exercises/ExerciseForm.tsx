@@ -4,6 +4,7 @@ import type { Equipment, Exercise, ExerciseCategory, Muscle, MuscleMap } from '.
 import { parseNum } from '../../lib/format';
 import { CATEGORY_LABELS, EQUIPMENT_LABELS, MUSCLE_LABELS, MUSCLES } from '../../lib/labels';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { builtInGuide, safeUrl } from '../../domain/exerciseGuides';
 
 interface Props {
   open: boolean;
@@ -32,6 +33,8 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
   const [equipment, setEquipment] = useState<Equipment>('barbell');
   const [bar, setBar] = useState('20');
   const [muscles, setMuscles] = useState<MuscleMap>({ primary: [], secondary: [] });
+  const [howTo, setHowTo] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -40,9 +43,12 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
     setEquipment(exercise?.equipment ?? 'barbell');
     setBar(String(exercise?.barWeight ?? 20));
     setMuscles(exercise?.muscles ?? { primary: [], secondary: [] });
+    setHowTo(exercise?.howTo ?? '');
+    setVideoUrl(exercise?.videoUrl ?? '');
   }, [open, exercise, initialName]);
 
-  const valid = name.trim().length > 0;
+  const urlOk = !videoUrl.trim() || !!safeUrl(videoUrl);
+  const valid = name.trim().length > 0 && urlOk;
 
   const save = async () => {
     if (!valid) return;
@@ -52,6 +58,8 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
       equipment,
       barWeight: equipment === 'barbell' ? (parseNum(bar) ?? 20) : undefined,
       muscles: muscles.primary.length || muscles.secondary.length ? muscles : undefined,
+      howTo: howTo.trim() || undefined,
+      videoUrl: safeUrl(videoUrl),
     };
     let id: number;
     if (exercise) {
@@ -134,6 +142,31 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
             <input value={bar} onChange={(e) => setBar(e.target.value)} inputMode="decimal" className="field" />
           </label>
         )}
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-muted">Cómo se hace (opcional)</span>
+          <textarea
+            value={howTo}
+            onChange={(e) => setHowTo(e.target.value)}
+            rows={3}
+            maxLength={600}
+            className="field h-auto py-2"
+            placeholder={builtInGuide(name) ? 'Si lo dejas vacío se usa la explicación integrada' : 'Una explicación breve para ti'}
+          />
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-muted">Enlace a video o imagen (opcional)</span>
+          <input
+            value={videoUrl}
+            onChange={(e) => setVideoUrl(e.target.value)}
+            inputMode="url"
+            autoCapitalize="none"
+            className="field"
+            placeholder="https://…"
+          />
+          {!urlOk && <span className="text-xs text-danger">El enlace debe empezar por http o https.</span>}
+        </label>
 
         <button onClick={save} disabled={!valid} className="btn btn-primary w-full">
           Guardar
