@@ -23,7 +23,11 @@ El plan gratuito *Spark* de Firebase alcanza de sobra (la copia pesa unos ciento
 1. Entra a <https://console.firebase.google.com> con tu cuenta de Google y pulsa **Agregar proyecto** (puedes desactivar Google Analytics).
 2. En **Compilación → Authentication → Comenzar → Método de acceso**, habilita **Google** (elige tu correo como correo de asistencia).
 3. En **Authentication → Configuración → Dominios autorizados** agrega `asteriks7.github.io` (para la versión web/PWA).
-4. En **Compilación → Firestore Database → Crear base de datos**, modo **producción** y la región más cercana (por ejemplo `southamerica-east1`).
+4. En **Compilación → Firestore Database → Crear base de datos**:
+   - **Edición: Standard** (no Enterprise: esa es para consultas avanzadas y compatibilidad con MongoDB, y la app no lo necesita).
+   - **ID de la base de datos: `(default)`**. La app usa la base por defecto; una base con otro nombre exige activar facturación y no la encontraría.
+   - **Ubicación:** la más cercana a ti (por ejemplo `southamerica-west1`, Santiago, si aparece; si no, `southamerica-east1`, São Paulo). **No se puede cambiar después.**
+   - **Reglas:** modo **producción** (en el paso 5 las reemplazas).
 5. En la pestaña **Reglas** de Firestore pega el contenido de [`firestore.rules`](../firestore.rules) y pulsa **Publicar**.
 
 ### 2. App web (PWA y también la APK)
