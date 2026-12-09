@@ -39,7 +39,8 @@ describe('matchExercise', () => {
     expect(m?.fuzzy).toBe(false);
   });
   it('aproximado marca fuzzy; sin parecido no coincide', () => {
-    expect(matchExercise('Sentadilla frontal con pausa', LIB)?.fuzzy).toBe(true);
+    expect(matchExercise('Sentadilla frontal con cadenas', LIB)?.fuzzy).toBe(true);
+    expect(matchExercise('Sentadilla frontal con pausa', LIB)?.fuzzy).toBe(false); // ahora es del catálogo
     expect(matchExercise('Burpees', LIB)).toBeUndefined();
   });
 });
