@@ -48,3 +48,41 @@ describe('actualización de la base v1 → v2', () => {
     for (const e of SEED_EXERCISES) expect(e.muscles?.primary.length, e.name).toBeGreaterThan(0);
   });
 });
+
+describe('actualización de la base v3 → v4', () => {
+  it('añade los ejercicios de core sin duplicar los que el usuario ya creó', async () => {
+    const name = 'upgrade-test-v4';
+    const v3 = new Dexie(name);
+    v3.version(3).stores({
+      exercises: '++id, name, category, isCustom, archived',
+      routines: '++id, name, updatedAt',
+      workouts: '++id, startedAt, status, routineId',
+      sets: '++id, workoutId, exerciseId, [exerciseId+completedAt], completedAt',
+      settings: 'key',
+      goals: '++id, exerciseId',
+    });
+    await v3.open();
+    await v3.table('exercises').bulkAdd([
+      { name: 'Sentadilla', category: 'squat', equipment: 'barbell', barWeight: 20, sbdSlot: 'S', isCustom: false, archived: 0 },
+      // Creado al importar una rutina antes de que existiera en el catálogo.
+      { name: 'Dragon flag', category: 'core', equipment: 'bodyweight', isCustom: true, archived: 0, muscles: { primary: ['abs'], secondary: [] } },
+      { name: 'Remo con apoyo en pecho', category: 'back', equipment: 'machine', isCustom: true, archived: 0 },
+    ]);
+    v3.close();
+
+    const db = new FuerzaDB(name);
+    await db.open();
+    const all = await db.exercises.toArray();
+    expect(all.filter((e) => e.name === 'Dragon flag')).toHaveLength(1);
+    expect(all.find((e) => e.name === 'Dragon flag')?.id).toBe(2);
+    expect(all.some((e) => e.name === 'Hiperextensión lumbar')).toBe(true);
+    expect(all.some((e) => e.name === 'Caminata de manos (handstand walk)')).toBe(true);
+    expect(all.filter((e) => e.name === 'Remo con apoyo en pecho')).toHaveLength(1);
+    expect(all.find((e) => e.name === 'Remo con apoyo en pecho')?.muscles?.primary).toContain('upperBack'); // rellena músculos
+    expect(all.some((e) => e.name === 'Paseo overhead con barra')).toBe(true);
+    expect(all.some((e) => e.name === 'Curl martillo')).toBe(true);
+    expect(all).toHaveLength(SEED_EXERCISES.length);
+    db.close();
+    await Dexie.delete(name);
+  });
+});

@@ -39,7 +39,8 @@ describe('matchExercise', () => {
     expect(m?.fuzzy).toBe(false);
   });
   it('aproximado marca fuzzy; sin parecido no coincide', () => {
-    expect(matchExercise('Sentadilla frontal con pausa', LIB)?.fuzzy).toBe(true);
+    expect(matchExercise('Sentadilla frontal con cadenas', LIB)?.fuzzy).toBe(true);
+    expect(matchExercise('Sentadilla frontal con pausa', LIB)?.fuzzy).toBe(false); // ahora es del catálogo
     expect(matchExercise('Burpees', LIB)).toBeUndefined();
   });
 });
@@ -194,5 +195,25 @@ describe('guessDefinition', () => {
     expect(guessDefinition('arrancada con pausa en rodilla')).toMatchObject({ category: 'olympic', equipment: 'barbell', name: 'Arrancada con pausa en rodilla' });
     expect(guessDefinition('Remo con mancuerna en banco')).toMatchObject({ category: 'back', equipment: 'dumbbell' });
     expect(guessDefinition('Burpees')).toMatchObject({ category: 'legs' });
+  });
+});
+
+describe('alias de core y habilidades', () => {
+  it('reconoce nombres habituales de los ejercicios nuevos', async () => {
+    const { SEED_EXERCISES } = await import('../db/seed');
+    const { matchExercise } = await import('./routineImport');
+    const lib = SEED_EXERCISES.map((e, i) => ({ ...e, id: i + 1 }));
+    const name = (raw: string) => {
+      const m = matchExercise(raw, lib as never);
+      return m && !m.fuzzy ? lib.find((e) => e.id === m.id)?.name : undefined;
+    };
+    expect(name('Hiperextensiones')).toBe('Hiperextensión lumbar');
+    expect(name('back extension')).toBe('Hiperextensión lumbar');
+    expect(name('Reverse hyper')).toBe('Hiperextensión inversa');
+    expect(name('Handstand walk')).toBe('Caminata de manos (handstand walk)');
+    expect(name('caminata de manos')).toBe('Caminata de manos (handstand walk)');
+    expect(name('Farmer walk')).toBe('Paseo del granjero');
+    expect(name('Side plank')).toBe('Plancha lateral');
+    expect(name('Pallof')).toBe('Pallof press');
   });
 });

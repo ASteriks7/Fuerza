@@ -36,4 +36,10 @@ describe('exerciseGuides', () => {
       expect(builtInGuide(n)).toBeDefined();
     }
   });
+
+  it('los ejercicios de core, zona lumbar y habilidades del catálogo tienen guía', () => {
+    const core = SEED_EXERCISES.filter((e) => e.category === 'core' || e.name.startsWith('Hiperextensión') || /pino|caminata de manos/i.test(e.name));
+    expect(core.length).toBeGreaterThanOrEqual(20);
+    for (const e of core) expect(builtInGuide(e.name), e.name).toBeDefined();
+  });
 });
