@@ -31,7 +31,7 @@ export class FuerzaDB extends Dexie {
     // v3: metas del usuario.
     this.version(3).stores({ goals: '++id, exerciseId' });
 
-    // v4: ejercicios de core, zona lumbar y habilidades (hiperextensiones, paseos, caminata de manos…).
+    // v4: core, zona lumbar, paseos, bíceps, tríceps, remos y habilidades (hiperextensiones, caminata de manos…).
     this.version(4)
       .stores({})
       .upgrade((tx) => syncSeedExercises(tx.table('exercises')));

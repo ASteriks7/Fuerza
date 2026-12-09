@@ -197,6 +197,53 @@ const SEED: Seed[] = [
   other('Hiperextensión de glúteo', 'core', 'machine', m('glutes hamstrings', 'lowerBack')),
   other('Hiperextensión inversa', 'core', 'machine', m('glutes lowerBack', 'hamstrings')),
 
+  // Paseos y cargadas
+  bb('Paseo overhead con barra', 'core', m('frontDelts triceps obliques', 'abs traps upperBack sideDelts')),
+  other('Paseo overhead con mancuernas', 'core', 'dumbbell', m('frontDelts triceps obliques', 'abs traps sideDelts')),
+  bb('Paseo en rack frontal', 'core', m('abs upperBack', 'obliques frontDelts quads traps')),
+  bb('Paseo Zercher', 'core', m('abs upperBack', 'biceps obliques quads lowerBack')),
+  other('Levantamiento turco (Turkish get-up)', 'core', 'kettlebell', m('obliques frontDelts', 'abs glutes triceps sideDelts')),
+  other('Paseo del oso', 'core', 'bodyweight', m('abs frontDelts', 'quads triceps obliques')),
+
+  // Bíceps y tríceps
+  other('Curl con mancuernas', 'upper', 'dumbbell', m('biceps', 'forearms')),
+  other('Curl martillo', 'upper', 'dumbbell', m('biceps forearms')),
+  other('Curl inclinado con mancuernas', 'upper', 'dumbbell', m('biceps', 'forearms')),
+  other('Curl predicador', 'upper', 'machine', m('biceps', 'forearms')),
+  other('Curl en polea', 'upper', 'cable', m('biceps', 'forearms')),
+  bb('Curl con barra Z', 'upper', m('biceps', 'forearms'), { barWeight: 10 }),
+  other('Curl concentrado', 'upper', 'dumbbell', m('biceps')),
+  other('Curl araña', 'upper', 'dumbbell', m('biceps')),
+  bb('Curl invertido', 'upper', m('forearms biceps'), { barWeight: 10 }),
+  other('Extensión de tríceps sobre la cabeza con mancuerna', 'upper', 'dumbbell', m('triceps')),
+  other('Extensión de tríceps sobre la cabeza en polea', 'upper', 'cable', m('triceps')),
+  other('Extensión de tríceps unilateral en polea', 'upper', 'cable', m('triceps')),
+  other('Patada de tríceps', 'upper', 'dumbbell', m('triceps')),
+  bb('JM press', 'upper', m('triceps', 'chest frontDelts')),
+  other('Press francés con mancuernas', 'upper', 'dumbbell', m('triceps')),
+  other('Fondos en banco', 'upper', 'bodyweight', m('triceps', 'chest frontDelts')),
+  other('Flexiones diamante', 'upper', 'bodyweight', m('triceps chest', 'frontDelts abs')),
+
+  // Remos
+  other('Remo con apoyo en pecho', 'back', 'machine', m('upperBack lats', 'rearDelts biceps')),
+  bb('Remo Seal', 'back', m('upperBack lats', 'rearDelts biceps')),
+  bb('Remo en T', 'back', m('lats upperBack', 'rearDelts biceps lowerBack')),
+  other('Remo Kroc', 'back', 'dumbbell', m('lats upperBack', 'rearDelts biceps forearms')),
+  other('Remo en máquina', 'back', 'machine', m('lats upperBack', 'rearDelts biceps')),
+  other('Remo invertido', 'back', 'bodyweight', m('upperBack lats', 'rearDelts biceps abs')),
+  bb('Remo Yates', 'back', m('lats upperBack', 'biceps rearDelts lowerBack')),
+  other('Remo unilateral en polea', 'back', 'cable', m('lats upperBack', 'rearDelts biceps')),
+  bb('Remo Meadows', 'back', m('lats upperBack', 'rearDelts biceps forearms')),
+  other('Pullover en polea', 'back', 'cable', m('lats', 'triceps chest')),
+
+  // Zona lumbar (más variantes)
+  other('Superman', 'core', 'bodyweight', m('lowerBack', 'glutes upperBack')),
+  other('Extensión lumbar en máquina', 'core', 'machine', m('lowerBack', 'glutes')),
+  other('Hiperextensión isométrica', 'core', 'machine', m('lowerBack', 'glutes hamstrings')),
+  bb('Buenos días sentado', 'deadlift', m('lowerBack hamstrings', 'glutes')),
+  other('Jefferson curl', 'core', 'dumbbell', m('lowerBack hamstrings', 'glutes')),
+  other('Puente de glúteo', 'legs', 'bodyweight', m('glutes', 'hamstrings lowerBack')),
+
   // Habilidades con el propio peso
   other('Pino contra la pared', 'upper', 'bodyweight', m('frontDelts triceps', 'traps abs')),
   other('Caminata de manos (handstand walk)', 'upper', 'bodyweight', m('frontDelts triceps', 'traps abs forearms obliques')),

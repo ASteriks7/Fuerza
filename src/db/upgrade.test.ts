@@ -66,6 +66,7 @@ describe('actualización de la base v3 → v4', () => {
       { name: 'Sentadilla', category: 'squat', equipment: 'barbell', barWeight: 20, sbdSlot: 'S', isCustom: false, archived: 0 },
       // Creado al importar una rutina antes de que existiera en el catálogo.
       { name: 'Dragon flag', category: 'core', equipment: 'bodyweight', isCustom: true, archived: 0, muscles: { primary: ['abs'], secondary: [] } },
+      { name: 'Remo con apoyo en pecho', category: 'back', equipment: 'machine', isCustom: true, archived: 0 },
     ]);
     v3.close();
 
@@ -76,6 +77,10 @@ describe('actualización de la base v3 → v4', () => {
     expect(all.find((e) => e.name === 'Dragon flag')?.id).toBe(2);
     expect(all.some((e) => e.name === 'Hiperextensión lumbar')).toBe(true);
     expect(all.some((e) => e.name === 'Caminata de manos (handstand walk)')).toBe(true);
+    expect(all.filter((e) => e.name === 'Remo con apoyo en pecho')).toHaveLength(1);
+    expect(all.find((e) => e.name === 'Remo con apoyo en pecho')?.muscles?.primary).toContain('upperBack'); // rellena músculos
+    expect(all.some((e) => e.name === 'Paseo overhead con barra')).toBe(true);
+    expect(all.some((e) => e.name === 'Curl martillo')).toBe(true);
     expect(all).toHaveLength(SEED_EXERCISES.length);
     db.close();
     await Dexie.delete(name);
