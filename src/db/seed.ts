@@ -178,6 +178,28 @@ const SEED: Seed[] = [
   other('Plancha', 'core', 'bodyweight', m('abs', 'obliques')),
   other('Rueda abdominal', 'core', 'bodyweight', m('abs', 'lats obliques')),
   other('Elevación de piernas colgado', 'core', 'bodyweight', m('abs', 'obliques forearms')),
+  other('Plancha lateral', 'core', 'bodyweight', m('obliques', 'abs glutes')),
+  other('Plancha Copenhague', 'core', 'bodyweight', m('adductors obliques', 'abs')),
+  other('Hollow hold', 'core', 'bodyweight', m('abs', 'obliques')),
+  other('Dead bug', 'core', 'bodyweight', m('abs', 'obliques')),
+  other('Bird-dog', 'core', 'bodyweight', m('lowerBack glutes', 'abs obliques')),
+  other('Dragon flag', 'core', 'bodyweight', m('abs', 'obliques lats')),
+  other('L-sit', 'core', 'bodyweight', m('abs', 'triceps obliques')),
+  other('Pallof press', 'core', 'cable', m('obliques', 'abs')),
+  other('Leñador en polea', 'core', 'cable', m('obliques', 'abs frontDelts')),
+  other('Crunch en polea', 'core', 'cable', m('abs', 'obliques')),
+  other('Paseo del granjero', 'core', 'dumbbell', m('forearms traps', 'abs obliques glutes')),
+  other('Paseo de maleta', 'core', 'dumbbell', m('obliques forearms', 'abs traps')),
+  other('Paseo overhead unilateral', 'core', 'kettlebell', m('obliques sideDelts', 'abs traps frontDelts')),
+
+  // Zona lumbar
+  other('Hiperextensión lumbar', 'core', 'machine', m('lowerBack', 'glutes hamstrings')),
+  other('Hiperextensión de glúteo', 'core', 'machine', m('glutes hamstrings', 'lowerBack')),
+  other('Hiperextensión inversa', 'core', 'machine', m('glutes lowerBack', 'hamstrings')),
+
+  // Habilidades con el propio peso
+  other('Pino contra la pared', 'upper', 'bodyweight', m('frontDelts triceps', 'traps abs')),
+  other('Caminata de manos (handstand walk)', 'upper', 'bodyweight', m('frontDelts triceps', 'traps abs forearms obliques')),
 ];
 
 export const SEED_EXERCISES: Omit<Exercise, 'id'>[] = SEED.map((e) => ({
