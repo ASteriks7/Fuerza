@@ -60,7 +60,7 @@ describe('records', () => {
   const prior = [s({ at: d(1), weight: 100, reps: 5 }), s({ at: d(2), weight: 120, reps: 1 })];
   it('detecta e1RM y RM superados', () => {
     const hits = detectPRs(s({ at: d(3), weight: 105, reps: 5 }), prior);
-    expect(hits.map((h) => (h.kind === 'rm' ? `${h.reps}RM` : 'e1rm'))).toEqual(['e1rm', '3RM', '5RM']);
+    expect(hits.map((h) => (h.kind === 'rm' ? `${h.reps}RM` : 'e1rm'))).toEqual(['e1rm', '2RM', '3RM', '5RM']);
   });
   it('no cuenta la primera vez, ni calentamientos, ni empates', () => {
     expect(detectPRs(s({ at: d(3), weight: 200, reps: 1 }), [])).toEqual([]);
@@ -71,7 +71,7 @@ describe('records', () => {
     const hits = detectPRs(s({ at: d(3), weight: 125, reps: 1 }), prior);
     expect(describePRs(hits)).toEqual(['e1RM 125 kg (antes 120)', 'Récord de 1 rep: 125 kg (antes 120)']);
     const many = detectPRs(s({ at: d(3), weight: 130, reps: 5 }), prior);
-    expect(describePRs(many).at(-1)).toBe('Récord de 1, 3 y 5 reps: 130 kg (antes 120)');
+    expect(describePRs(many).at(-1)).toBe('Récord de 1, 2, 3 y 5 reps: 130 kg (antes 120)');
   });
   it('workoutRecordSummary: un resumen por ejercicio con el mejor valor frente a lo previo', () => {
     const today = [130, 130, 135].map((w, i) => s({ at: d(3, 10 + i), weight: w, reps: 1, workoutId: 9 }));
@@ -137,5 +137,13 @@ describe('logros y metas', () => {
     expect(goalProgress(g({ kind: 'weight', exerciseId: 1, target: 140 }), sets, exercises)).toEqual({ current: 140, achievedAt: d(22) });
     expect(goalProgress(g({ kind: 'total', target: 400 }), sets, exercises).achievedAt).toBeUndefined();
     expect(goalProgress(g({ kind: 'e1rm', exerciseId: 1, target: 110 }), sets, exercises).achievedAt).toBe(d(1));
+  });
+});
+
+describe('récords de 8 y 10 reps', () => {
+  it('detecta 8RM y 10RM', () => {
+    const prior = [s({ at: d(1), weight: 80, reps: 10 })];
+    const hits = detectPRs(s({ at: d(2), weight: 85, reps: 10 }), prior);
+    expect(hits.filter((h) => h.kind === 'rm').map((h) => (h.kind === 'rm' ? h.reps : 0))).toEqual([1, 2, 3, 5, 8, 10]);
   });
 });

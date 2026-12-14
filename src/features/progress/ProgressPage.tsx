@@ -21,12 +21,17 @@ import { fmtNum } from '../../lib/format';
 import { ExercisePicker } from '../exercises/ExercisePicker';
 import { MuscleProgressCard, VolumeTotalsCard } from './VolumeTab';
 import { AchievementsCard, GoalsCard } from './GoalsTab';
+import { BodyTab } from './BodyTab';
+import { dots, dotsLevel, ratio, weightAt, wilks } from '../../domain/body';
+import { saveSetting, useSettings } from '../../db/settings';
+import { RM_REPS } from '../../domain/records';
 
-type Tab = 'fuerza' | 'volumen' | 'logros';
+type Tab = 'fuerza' | 'volumen' | 'cuerpo' | 'logros';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'fuerza', label: 'Fuerza' },
   { id: 'volumen', label: 'Volumen' },
-  { id: 'logros', label: 'Metas y logros' },
+  { id: 'cuerpo', label: 'Cuerpo' },
+  { id: 'logros', label: 'Logros' },
 ];
 const TAB_KEY = 'fuerza.progressTab';
 
@@ -47,6 +52,7 @@ export function ProgressPage() {
   const sets = useLiveQuery(() => db.sets.where('completedAt').above(0).toArray(), []);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
   const workouts = useLiveQuery(() => db.workouts.where('status').equals('done').toArray(), []);
+  const bodyLogs = useLiveQuery(() => db.bodyLogs.toArray(), []);
   const [tab, setTabState] = useState<Tab>(() => {
     try {
       const t = localStorage.getItem(TAB_KEY);
@@ -80,12 +86,13 @@ export function ProgressPage() {
     return out;
   }, [exercises]);
 
-  if (!sets || !exercises || !workouts) return null;
+  if (!sets || !exercises || !workouts || !bodyLogs) return null;
+  const bodyweight = weightAt(bodyLogs);
 
   return (
     <div className="flex flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <h1 className="text-3xl font-black">Progreso</h1>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1" role="tablist">
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-surface p-1" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -98,7 +105,9 @@ export function ProgressPage() {
           </button>
         ))}
       </div>
-      {tab === 'logros' ? (
+      {tab === 'cuerpo' ? (
+        <BodyTab />
+      ) : tab === 'logros' ? (
         <>
           <GoalsCard sets={sets} exercises={exercises} />
           <AchievementsCard sets={sets} exercises={exercises} workouts={workouts} />
@@ -109,8 +118,8 @@ export function ProgressPage() {
         </p>
       ) : tab === 'fuerza' ? (
         <>
-          <SbdTotal sbd={sbd} byExercise={byExercise} />
-          <ExerciseProgress sbd={sbd} exercises={exercises} byExercise={byExercise} />
+          <SbdTotal sbd={sbd} byExercise={byExercise} bodyweight={bodyweight} />
+          <ExerciseProgress sbd={sbd} exercises={exercises} byExercise={byExercise} bodyweight={bodyweight} />
         </>
       ) : (
         <>
@@ -126,7 +135,16 @@ export function ProgressPage() {
 
 /* ---------- Total SBD ---------- */
 
-function SbdTotal({ sbd, byExercise }: { sbd: Record<SbdSlot, Exercise | undefined>; byExercise: Map<number, WorkoutSet[]> }) {
+function SbdTotal({
+  sbd,
+  byExercise,
+  bodyweight,
+}: {
+  sbd: Record<SbdSlot, Exercise | undefined>;
+  byExercise: Map<number, WorkoutSet[]>;
+  bodyweight?: number;
+}) {
+  const { sex } = useSettings();
   const since = Date.now() - REF_DAYS * DAY_MS;
   const rows = SLOTS.map(({ slot, label }) => {
     const ex = sbd[slot];
@@ -164,7 +182,66 @@ function SbdTotal({ sbd, byExercise }: { sbd: Record<SbdSlot, Exercise | undefin
           Total real (mejores singles): <span className="font-semibold text-fg tabular-nums">{fmtNum(totalReal)} kg</span>
         </p>
       )}
+      <RelativeStrength rows={rows} total={totalE1} bodyweight={bodyweight} sex={sex} />
     </section>
+  );
+}
+
+/** Fuerza relativa: × peso corporal por básico y DOTS/Wilks del total. */
+function RelativeStrength({
+  rows,
+  total,
+  bodyweight,
+  sex,
+}: {
+  rows: { slot: SbdSlot; label: string; e1?: number }[];
+  total?: number;
+  bodyweight?: number;
+  sex?: 'm' | 'f';
+}) {
+  if (!bodyweight) {
+    return (
+      <p className="mt-3 rounded-xl bg-surface-2 p-3 text-sm text-muted">
+        Registra tu peso corporal en la pestaña <b className="text-fg">Cuerpo</b> para ver tu fuerza relativa y tus puntos DOTS.
+      </p>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-xl bg-surface-2 p-3">
+      <div className="flex items-baseline justify-between text-xs text-muted">
+        <span className="font-semibold tracking-wider uppercase">Fuerza relativa</span>
+        <span className="tabular-nums">peso corporal {fmtNum(bodyweight)} kg</span>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+        {rows.map((r) => {
+          const x = ratio(r.e1, bodyweight);
+          return (
+            <div key={r.slot}>
+              <div className="text-lg font-bold tabular-nums">{x != null ? `${fmtNum(x)}×` : '—'}</div>
+              <div className="truncate text-[11px] text-muted">{r.label}</div>
+            </div>
+          );
+        })}
+      </div>
+      {total != null &&
+        (sex ? (
+          <p className="mt-2 text-sm">
+            <b className="tabular-nums">{fmtNum(dots(total, bodyweight, sex))}</b> DOTS ·{' '}
+            <span className="tabular-nums">{fmtNum(wilks(total, bodyweight, sex))}</span> Wilks{' '}
+            <span className="text-muted">· {dotsLevel(dots(total, bodyweight, sex))}</span>
+          </p>
+        ) : (
+          <div className="mt-2 flex items-center gap-2 text-sm text-muted">
+            <span className="flex-1">Para calcular DOTS y Wilks:</span>
+            <button onClick={() => void saveSetting('sex', 'm')} className="h-9 rounded-lg bg-surface px-3 font-semibold text-fg">
+              Hombre
+            </button>
+            <button onClick={() => void saveSetting('sex', 'f')} className="h-9 rounded-lg bg-surface px-3 font-semibold text-fg">
+              Mujer
+            </button>
+          </div>
+        ))}
+    </div>
   );
 }
 
@@ -181,10 +258,12 @@ function ExerciseProgress({
   sbd,
   exercises,
   byExercise,
+  bodyweight,
 }: {
   sbd: Record<SbdSlot, Exercise | undefined>;
   exercises: Exercise[];
   byExercise: Map<number, WorkoutSet[]>;
+  bodyweight?: number;
 }) {
   const [selected, setSelected] = useState<number | undefined>(() => {
     // Por defecto: el primer básico con datos, si no, el primero con datos.
@@ -235,6 +314,9 @@ function ExerciseProgress({
             <span className="ml-1 text-base font-bold text-muted">kg</span>
           </div>
           {best && <div className="text-xs text-muted">{describeSet(best)} · {longDate.format(best.completedAt!)}</div>}
+          {best?.e1rm != null && bodyweight != null && (
+            <div className="text-xs font-semibold text-accent tabular-nums">{fmtNum(ratio(best.e1rm, bodyweight)!)}× tu peso corporal</div>
+          )}
         </div>
         <div className="flex shrink-0 rounded-xl bg-surface-2 p-1">
           {RANGES.map((r) => (
@@ -255,7 +337,7 @@ function ExerciseProgress({
         <Trophy size={16} className="text-accent" /> Récords
       </h3>
       <div className="mt-2 grid grid-cols-3 gap-2">
-        {[1, 3, 5].map((n) => {
+        {RM_REPS.map((n) => {
           const pr = prs[n];
           const body = (
             <>

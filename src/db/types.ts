@@ -157,6 +157,43 @@ export interface Goal {
   createdAt: number;
 }
 
+/** Medidas corporales (cm). */
+export type MeasureKey =
+  | 'neck'
+  | 'shoulders'
+  | 'chest'
+  | 'waist'
+  | 'belly'
+  | 'hips'
+  | 'arm'
+  | 'forearm'
+  | 'thigh'
+  | 'calf';
+
+/** Registro corporal de un día: peso, % de grasa y medidas (todo opcional). */
+export interface BodyLog {
+  id: number;
+  /** Medianoche local del día. Un registro por día. */
+  date: number;
+  weight?: number;
+  bodyFat?: number;
+  measures?: Partial<Record<MeasureKey, number>>;
+  notes?: string;
+}
+
+export type PhotoPose = 'front' | 'side' | 'back' | 'other';
+
+/** Foto de progreso (JPEG comprimido en data URL). No se sube a la nube. */
+export interface ProgressPhoto {
+  id: number;
+  date: number;
+  pose: PhotoPose;
+  dataUrl: string;
+  width: number;
+  height: number;
+  notes?: string;
+}
+
 export interface SettingRow {
   key: string;
   value: unknown;
