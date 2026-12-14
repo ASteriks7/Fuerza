@@ -7,6 +7,7 @@ import { fmtClock, fmtNum } from '../../lib/format';
 import { Toggle } from '../../components/ui/Toggle';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { CloudSection } from './CloudSection';
+import { DataSection } from './DataSection';
 
 export function SettingsPage() {
   const s = useSettings();
@@ -141,8 +142,15 @@ export function SettingsPage() {
           className="hidden"
           onChange={(e) => onFile(e.target.files?.[0])}
         />
-        {msg && <p className={`text-sm ${msg.error ? 'text-danger' : 'text-ok'}`}>{msg.text}</p>}
       </section>
+
+      <DataSection onMessage={setMsg} />
+
+      {msg && (
+        <p role="status" className={`sticky bottom-24 rounded-xl bg-surface-2 p-3 text-sm shadow-lg ${msg.error ? 'text-danger' : 'text-ok'}`}>
+          {msg.text}
+        </p>
+      )}
 
       <p className="pb-4 text-center text-xs text-muted">Fuerza · v0.8.0</p>
 

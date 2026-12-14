@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ExercisePicker } from '../exercises/ExercisePicker';
 import { ExerciseCard } from './ExerciseCard';
 import { nextInSuperset } from '../../domain/rest';
+import { autoExportWorkout } from '../../lib/autoExport';
 
 type Confirm = 'finish' | 'empty' | 'discard' | null;
 
@@ -61,6 +62,7 @@ export function WorkoutPage() {
     leaving.current = true;
     await finishWorkout(workout.id);
     useRestTimer.getState().skip();
+    void autoExportWorkout(workout.id); // nota de Obsidian y copia en la carpeta elegida (si está activado)
     navigate(`/history/${workout.id}?fin=1`, { replace: true });
   };
   const discard = async () => {
