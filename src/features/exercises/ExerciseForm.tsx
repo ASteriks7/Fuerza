@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { estimate1RM } from '../../domain/e1rm';
 import { db } from '../../db/schema';
-import type { Equipment, Exercise, ExerciseCategory, Muscle, MuscleMap } from '../../db/types';
+import type { Equipment, Exercise, ExerciseCategory, Measure, Muscle, MuscleMap } from '../../db/types';
 import { parseNum } from '../../lib/format';
 import { CATEGORY_LABELS, EQUIPMENT_LABELS, MUSCLE_LABELS, MUSCLES } from '../../lib/labels';
 import { BottomSheet } from '../../components/ui/BottomSheet';
@@ -35,6 +36,7 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
   const [muscles, setMuscles] = useState<MuscleMap>({ primary: [], secondary: [] });
   const [howTo, setHowTo] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [measure, setMeasure] = useState<Measure>('reps');
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +47,7 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
     setMuscles(exercise?.muscles ?? { primary: [], secondary: [] });
     setHowTo(exercise?.howTo ?? '');
     setVideoUrl(exercise?.videoUrl ?? '');
+    setMeasure(exercise?.measure ?? 'reps');
   }, [open, exercise, initialName]);
 
   const urlOk = !videoUrl.trim() || !!safeUrl(videoUrl);
@@ -60,11 +63,28 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
       muscles: muscles.primary.length || muscles.secondary.length ? muscles : undefined,
       howTo: howTo.trim() || undefined,
       videoUrl: safeUrl(videoUrl),
+      measure: measure === 'reps' ? undefined : measure,
     };
     let id: number;
     if (exercise) {
       await db.exercises.update(exercise.id, data);
       id = exercise.id;
+      // Cambió la unidad: las series ya registradas pasan a la nueva (o vuelven a repeticiones).
+      if ((exercise.measure ?? 'reps') !== measure) {
+        const unit = measure === 'time' ? 's' : measure === 'distance' ? 'm' : undefined;
+        await db.sets
+          .where('exerciseId')
+          .equals(id)
+          .modify((st) => {
+            if (unit) {
+              st.unit = unit;
+              delete st.e1rm;
+            } else {
+              delete st.unit;
+              if (st.completedAt) st.e1rm = estimate1RM(st.weight, st.reps, st.rpe) || undefined;
+            }
+          });
+      }
     } else {
       id = await db.exercises.add({ ...data, isCustom: true, archived: 0 });
     }
@@ -133,6 +153,23 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted">Se registra en</span>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['reps', 'Repeticiones'],
+                ['time', 'Segundos (planchas, isométricos)'],
+                ['distance', 'Metros (paseos)'],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} className="chip" data-active={measure === k} onClick={() => setMeasure(k)}>
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 

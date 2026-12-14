@@ -1,6 +1,13 @@
 import Dexie from 'dexie';
 import { db } from './schema';
 import type { Exercise, SetType, Workout, WorkoutSet } from './types';
+import { roundToIncrement } from '../domain/load';
+import { getSettings } from './settings';
+
+/** Unidad desnormalizada en la serie para ejercicios por tiempo o distancia. */
+export function unitFor(ex: Pick<Exercise, 'measure'> | undefined): WorkoutSet['unit'] {
+  return ex?.measure === 'time' ? 's' : ex?.measure === 'distance' ? 'm' : undefined;
+}
 import { estimate1RM } from '../domain/e1rm';
 import { detectPRs, type PrHit } from '../domain/records';
 
@@ -43,6 +50,7 @@ export async function getPreviousSets(
 
 export async function addExerciseToWorkout(workoutId: number, exerciseId: number): Promise<void> {
   const previous = await getPreviousSets(exerciseId, workoutId);
+  const unit = unitFor(await db.exercises.get(exerciseId));
   await db.transaction('rw', db.workouts, db.sets, async () => {
     const workout = await db.workouts.get(workoutId);
     if (!workout || workout.exerciseOrder.includes(exerciseId)) return;
@@ -53,9 +61,7 @@ export async function addExerciseToWorkout(workoutId: number, exerciseId: number
     // los valores anteriores aparecen como placeholder y ✓ los acepta en un toque.
     const types: SetType[] = previous.length ? previous.map((s) => s.type) : ['working'];
     await db.sets.bulkAdd(
-      types.map(
-        (type, i) => ({ workoutId, exerciseId, order: i, type }),
-      ),
+      types.map((type, i) => ({ workoutId, exerciseId, order: i, type, ...(unit && { unit }) })),
     );
   });
 }
@@ -65,14 +71,19 @@ export async function addSet(workoutId: number, exerciseId: number): Promise<voi
   const last = sets.at(-1);
   // Después de un Top Set lo habitual es un back-off.
   const type: SetType = !last ? 'working' : last.type === 'top' ? 'backoff' : last.type;
+  const unit = last?.unit ?? unitFor(await db.exercises.get(exerciseId));
+  // Un drop set baja ~20 % el peso de la serie anterior.
+  let weight = last?.weight;
+  if (type === 'drop' && weight) weight = roundToIncrement(weight * 0.8, (await getSettings()).loadIncrement);
   await db.sets.add({
     workoutId,
     exerciseId,
     order: last ? last.order + 1 : 0,
     type,
     // Peso y reps se copian; el RPE no (es subjetivo y hay que registrarlo serie a serie).
-    weight: last?.weight,
+    weight,
     reps: last?.reps,
+    ...(unit && { unit }),
   });
 }
 
@@ -81,7 +92,7 @@ export async function updateSet(id: number, patch: Partial<WorkoutSet>): Promise
     const current = await db.sets.get(id);
     if (!current) return;
     const next = { ...current, ...patch };
-    const e1rm = next.completedAt ? estimate1RM(next.weight, next.reps, next.rpe) : undefined;
+    const e1rm = next.completedAt && !next.unit ? estimate1RM(next.weight, next.reps, next.rpe) : undefined;
     await db.sets.update(id, { ...patch, e1rm });
   });
 }
@@ -96,7 +107,7 @@ export async function completeSet(
   exercise: Exercise | undefined,
   fallback?: Pick<WorkoutSet, 'weight' | 'reps'>,
 ): Promise<boolean> {
-  const weight = set.weight ?? fallback?.weight ?? (exercise?.equipment === 'bodyweight' ? 0 : undefined);
+  const weight = set.weight ?? fallback?.weight ?? (exercise?.equipment === 'bodyweight' || set.unit ? 0 : undefined);
   const reps = set.reps ?? fallback?.reps;
   const rpe = set.rpe;
   if (weight == null || reps == null || reps <= 0) return false;
@@ -105,7 +116,7 @@ export async function completeSet(
     reps,
     rpe,
     completedAt: Date.now(),
-    e1rm: estimate1RM(weight, reps, rpe),
+    e1rm: set.unit ? undefined : estimate1RM(weight, reps, rpe),
   });
   return true;
 }
@@ -133,12 +144,57 @@ export async function removeExercise(workoutId: number, exerciseId: number): Pro
   await db.transaction('rw', db.workouts, db.sets, async () => {
     const workout = await db.workouts.get(workoutId);
     if (!workout) return;
-    await db.workouts.update(workoutId, {
-      exerciseOrder: workout.exerciseOrder.filter((id) => id !== exerciseId),
-    });
+    const exerciseOrder = workout.exerciseOrder.filter((id) => id !== exerciseId);
+    await db.workouts.update(workoutId, { exerciseOrder, supersets: normalizeSupersets(exerciseOrder, workout.supersets ?? {}) });
     const ids = (await setsFor(workoutId, exerciseId)).map((s) => s.id);
     await db.sets.bulkDelete(ids);
   });
+}
+
+/**
+ * Une el ejercicio con el siguiente en una superserie (o lo separa si ya estaban unidos).
+ * Las letras se reasignan en orden (A, B, C…) para que siempre sean consecutivas.
+ */
+export async function toggleSupersetWithNext(workoutId: number, exerciseId: number): Promise<void> {
+  const workout = await db.workouts.get(workoutId);
+  if (!workout) return;
+  const order = workout.exerciseOrder;
+  const i = order.indexOf(exerciseId);
+  const next = order[i + 1];
+  if (i < 0 || next == null) return;
+  const groups = { ...(workout.supersets ?? {}) };
+  const g = groups[exerciseId];
+  if (g && groups[next] === g) {
+    // Separar: el siguiente (y los que le siguen en el grupo) pasan a un grupo propio.
+    let j = i + 1;
+    const fresh = `_${Date.now()}`;
+    while (j < order.length && groups[order[j]] === g) groups[order[j++]] = fresh;
+  } else {
+    const label = g ?? groups[next] ?? `_${Date.now()}`;
+    groups[exerciseId] = label;
+    // Si el siguiente ya estaba en un grupo, se une el grupo entero.
+    const old = groups[next];
+    for (const id of order) if (old && groups[id] === old) groups[id] = label;
+    groups[next] = label;
+  }
+  await db.workouts.update(workoutId, { supersets: normalizeSupersets(order, groups) });
+}
+
+/** Deja solo grupos de 2+ ejercicios seguidos y los nombra A, B, C… en orden de aparición. */
+export function normalizeSupersets(order: number[], groups: Record<number, string>): Record<number, string> | undefined {
+  const out: Record<number, string> = {};
+  let letter = 0;
+  for (let i = 0; i < order.length; ) {
+    const g = groups[order[i]];
+    let j = i + 1;
+    while (g && j < order.length && groups[order[j]] === g) j++;
+    if (g && j - i >= 2) {
+      const name = String.fromCharCode(65 + letter++);
+      for (let k = i; k < j; k++) out[order[k]] = name;
+    }
+    i = j;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 export async function moveExercise(workoutId: number, exerciseId: number, dir: -1 | 1): Promise<void> {
@@ -149,7 +205,7 @@ export async function moveExercise(workoutId: number, exerciseId: number, dir: -
   const j = i + dir;
   if (i < 0 || j < 0 || j >= order.length) return;
   [order[i], order[j]] = [order[j], order[i]];
-  await db.workouts.update(workoutId, { exerciseOrder: order });
+  await db.workouts.update(workoutId, { exerciseOrder: order, supersets: normalizeSupersets(order, workout.supersets ?? {}) });
 }
 
 /** Termina la sesión: descarta series sin completar y ejercicios vacíos. */

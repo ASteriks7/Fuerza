@@ -21,6 +21,22 @@ export function fmtDuration(ms: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
+/** "1:30", "1'30", "90", "90s" → segundos. */
+export function parseSeconds(text: string): number | undefined {
+  const t = text.trim().toLowerCase().replace(/\s/g, '');
+  if (t === '') return undefined;
+  const mm = t.match(/^(\d+)[:'](\d{1,2})"?$/);
+  if (mm) return Number(mm[1]) * 60 + Number(mm[2]);
+  const s = parseNum(t.replace(/s(eg)?$/, ''));
+  return s == null ? undefined : Math.round(s);
+}
+
+/** 90 → "1:30"; 45 → "45". */
+export function fmtSeconds(sec: number | undefined): string {
+  if (sec == null) return '';
+  return sec >= 60 ? `${Math.floor(sec / 60)}:${pad(sec % 60)}` : String(sec);
+}
+
 export function fmtClock(sec: number): string {
   const s = Math.max(0, Math.ceil(sec));
   return `${Math.floor(s / 60)}:${pad(s % 60)}`;

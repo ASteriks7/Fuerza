@@ -29,6 +29,8 @@ interface Options {
   targetRpe?: number;
   /** Sentadilla/peso muerto: si fue fácil (RPE ≤ 7) sube el doble. */
   bigLift?: boolean;
+  /** Ejercicio por tiempo (s) o distancia (m): sin peso progresa en segundos o metros. */
+  unit?: 's' | 'm';
 }
 
 const fmt = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 2 });
@@ -49,12 +51,21 @@ export function suggestNext(lastSession: WorkoutSet[], opts: Options): Suggestio
   const targetReps = opts.plannedReps ?? Math.max(...atTop.map((s) => s.reps!));
   const inc = opts.increment;
 
-  // Peso corporal: progresa en repeticiones.
+  // Peso corporal: progresa en repeticiones (o segundos / metros).
   if (top === 0) {
     const hit = atTop.every((s) => s.reps! >= targetReps);
+    const step = opts.unit === 's' ? 5 : opts.unit === 'm' ? 5 : 1;
+    const what = opts.unit === 's' ? 'segundos' : opts.unit === 'm' ? 'metros' : step === 1 ? 'repetición' : 'repeticiones';
     return hit
-      ? { weight: 0, reps: targetReps + 1, delta: 0, kind: 'up', reason: 'Completaste todas las series: suma 1 repetición.' }
-      : { weight: 0, reps: targetReps, delta: 0, kind: 'same', reason: 'Repite hasta completar todas las repeticiones.' };
+      ? { weight: 0, reps: targetReps + step, delta: 0, kind: 'up', reason: `Completaste todas las series: suma ${step} ${what}.` }
+      : { weight: 0, reps: targetReps, delta: 0, kind: 'same', reason: `Repite hasta completar todas las series.` };
+  }
+  // Con peso y por tiempo/distancia: completar todo sube el peso; si no, se repite.
+  if (opts.unit) {
+    const hit = atTop.every((s) => s.reps! >= targetReps);
+    if (!hit) return { weight: top, reps: targetReps, delta: 0, kind: 'same', reason: 'Repite el peso hasta completar todas las series.' };
+    const weight = roundToIncrement(top + inc, inc);
+    return { weight, reps: targetReps, delta: weight - top, kind: 'up', reason: `Completaste todas las series: sube ${fmt(weight - top)} kg.` };
   }
 
   // Autorregulación por RPE objetivo.

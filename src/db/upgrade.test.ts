@@ -86,3 +86,44 @@ describe('actualización de la base v3 → v4', () => {
     await Dexie.delete(name);
   });
 });
+
+describe('actualización de la base v5 → v6', () => {
+  it('marca los ejercicios por tiempo/distancia y sus series antiguas', async () => {
+    const name = 'upgrade-test-v6';
+    const v5 = new Dexie(name);
+    v5.version(5).stores({
+      exercises: '++id, name, category, isCustom, archived',
+      routines: '++id, name, updatedAt',
+      workouts: '++id, startedAt, status, routineId',
+      sets: '++id, workoutId, exerciseId, [exerciseId+completedAt], completedAt',
+      settings: 'key',
+      goals: '++id, exerciseId',
+      bodyLogs: '++id, &date',
+      photos: '++id, date',
+    });
+    await v5.open();
+    await v5.table('exercises').bulkAdd([
+      { name: 'Plancha', category: 'core', equipment: 'bodyweight', isCustom: false, archived: 0 },
+      { name: 'Paseo overhead unilateral', category: 'core', equipment: 'kettlebell', isCustom: true, archived: 0 },
+      { name: 'Sentadilla', category: 'squat', equipment: 'barbell', isCustom: false, archived: 0 },
+    ]);
+    await v5.table('sets').bulkAdd([
+      { workoutId: 1, exerciseId: 1, order: 0, type: 'working', weight: 0, reps: 60, completedAt: 5, e1rm: 0 },
+      { workoutId: 1, exerciseId: 2, order: 0, type: 'working', weight: 24, reps: 20, completedAt: 6, e1rm: 40 },
+      { workoutId: 1, exerciseId: 3, order: 0, type: 'working', weight: 100, reps: 5, completedAt: 7, e1rm: 116 },
+    ]);
+    v5.close();
+
+    const db = new FuerzaDB(name);
+    await db.open();
+    const ex = await db.exercises.toArray();
+    expect(ex.find((e) => e.name === 'Plancha')?.measure).toBe('time');
+    expect(ex.find((e) => e.name === 'Paseo overhead unilateral')?.measure).toBe('distance');
+    const sets = await db.sets.orderBy('completedAt').toArray();
+    expect(sets.map((s) => s.unit)).toEqual(['s', 'm', undefined]);
+    expect(sets[1].e1rm).toBeUndefined();
+    expect(sets[2].e1rm).toBe(116);
+    db.close();
+    await Dexie.delete(name);
+  });
+});

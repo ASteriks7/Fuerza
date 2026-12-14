@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, CircleHelp, Disc3, Minus, MoreVertical, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Disc3, Link2, Link2Off, Minus, MoreVertical, Plus, Timer, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { useSettings } from '../../db/settings';
 import { suggestNext } from '../../domain/progression';
 import { PlateCalculator } from '../plates/PlateCalculator';
 import type { Exercise, SetType, WorkoutSet } from '../../db/types';
-import { addSet, deleteSet, getPreviousSets, moveExercise, removeExercise, updateSet } from '../../db/workouts';
+import { addSet, deleteSet, getPreviousSets, moveExercise, removeExercise, toggleSupersetWithNext, updateSet } from '../../db/workouts';
+import { restAfter } from '../../domain/rest';
+import { Stopwatch } from './Stopwatch';
 import { RPE_VALUES, rirFromRpe, roundE1RM } from '../../domain/e1rm';
 import { bestSet } from '../../domain/volume';
 import { fmtNum } from '../../lib/format';
@@ -24,6 +26,12 @@ interface Props {
   restSec?: number;
   /** Sesión de descarga: no se sugiere subir carga. */
   deload?: boolean;
+  /** Contexto de la sesión para el descanso y las superseries. */
+  workoutSets: WorkoutSet[];
+  exerciseOrder: number[];
+  supersets?: Record<number, string>;
+  /** Pasa al siguiente ejercicio de la superserie. */
+  onSupersetNext: (fromExerciseId: number) => void;
 }
 
 type Sheet =
@@ -32,9 +40,22 @@ type Sheet =
   | { kind: 'menu' }
   | { kind: 'plates' }
   | { kind: 'guide' }
+  | { kind: 'stopwatch' }
   | null;
 
-export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restSec, deload }: Props) {
+export function ExerciseCard({
+  workoutId,
+  exercise,
+  sets,
+  isFirst,
+  isLast,
+  restSec,
+  deload,
+  workoutSets,
+  exerciseOrder,
+  supersets,
+  onSupersetNext,
+}: Props) {
   const prevSets = useLiveQuery(() => getPreviousSets(exercise.id, workoutId), [exercise.id, workoutId]) ?? [];
   const [sheet, setSheet] = useState<Sheet>(null);
   const isBarbell = exercise.equipment === 'barbell';
@@ -44,7 +65,24 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
     nextIdx >= 0 ? (sets[nextIdx].weight ?? prevSets[nextIdx]?.weight) : sets.at(-1)?.weight;
   const [confirmRemove, setConfirmRemove] = useState(false);
   const close = useCallback(() => setSheet(null), []);
-  const { loadIncrement } = useSettings();
+  const settings = useSettings();
+  const { loadIncrement } = settings;
+  const unit = sets[0]?.unit;
+  const group = supersets?.[exercise.id];
+  const groupMembers = group ? exerciseOrder.filter((id) => supersets![id] === group) : [];
+  const nextId = exerciseOrder[exerciseOrder.indexOf(exercise.id) + 1];
+  const linkedWithNext = !!group && nextId != null && supersets?.[nextId] === group;
+  const restFor = (s: WorkoutSet) =>
+    restAfter(s, {
+      exerciseSets: sets,
+      exerciseOrder,
+      supersets,
+      workoutSets,
+      restSec,
+      restWorkingSec: settings.restWorkingSec,
+      restWarmupSec: settings.restWarmupSec,
+      restMiniSec: settings.restMiniSec,
+    });
 
   // Progresión de cargas: sugerencia para las series principales pendientes.
   const mainPending = sets.filter((s) => s.completedAt == null && (s.type === 'working' || s.type === 'top' || s.type === 'failure'));
@@ -56,8 +94,9 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
         plannedReps: firstMain?.reps,
         targetRpe: firstMain?.target?.kind === 'rpe' ? firstMain.target.rpe : undefined,
         bigLift: exercise.sbdSlot === 'S' || exercise.sbdSlot === 'D',
+        unit,
       }),
-    [prevSets, loadIncrement, firstMain?.reps, firstMain?.target, exercise.sbdSlot],
+    [prevSets, loadIncrement, firstMain?.reps, firstMain?.target, exercise.sbdSlot, unit],
   );
   const bodyweight = suggestion?.weight === 0;
   const alreadyApplied =
@@ -83,15 +122,30 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
   };
 
   return (
-    <section className="card p-2">
+    <section id={`ex-${exercise.id}`} className={`card scroll-mt-28 p-2 ${group ? 'border-l-4 border-l-top' : ''}`}>
       <header className="flex items-center justify-between gap-2 px-1 pb-1">
         <div className="min-w-0">
+          {group && (
+            <p className="text-[11px] font-bold tracking-wider text-top uppercase">
+              Superserie {group}
+              {groupMembers.indexOf(exercise.id) + 1}
+            </p>
+          )}
           <h3 className="truncate text-lg font-bold text-accent">{exercise.name}</h3>
           {best?.e1rm ? (
             <p className="text-xs text-muted">Mejor e1RM hoy: {fmtNum(roundE1RM(best.e1rm))} kg</p>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center">
+          {unit === 's' && (
+            <button
+              onClick={() => setSheet({ kind: 'stopwatch' })}
+              className="grid size-11 place-items-center text-muted"
+              aria-label="Cronómetro"
+            >
+              <Timer size={22} />
+            </button>
+          )}
           {isBarbell && (
             <button
               onClick={() => setSheet({ kind: 'plates' })}
@@ -129,7 +183,10 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
           )}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold tabular-nums">
-              Hoy: {bodyweight ? `${suggestion.reps} reps` : `${fmtNum(suggestion.weight)} kg × ${suggestion.reps}`}
+              Hoy:{' '}
+              {bodyweight
+                ? `${suggestion.reps} ${unit === 's' ? 's' : unit === 'm' ? 'm' : 'reps'}`
+                : `${fmtNum(suggestion.weight)} kg × ${suggestion.reps}${unit === 's' ? ' s' : unit === 'm' ? ' m' : ''}`}
               {suggestion.delta !== 0 && (
                 <span className={suggestion.delta > 0 ? 'text-accent' : 'text-amber-400'}>
                   {' '}({suggestion.delta > 0 ? '+' : ''}{fmtNum(suggestion.delta)} kg)
@@ -152,7 +209,7 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
         <span className="text-center">Serie</span>
         <span>Anterior</span>
         <span className="text-center">kg</span>
-        <span className="text-center">Reps</span>
+        <span className="text-center">{unit === 's' ? 'Seg' : unit === 'm' ? 'Metros' : 'Reps'}</span>
         <span className="text-center">RPE</span>
         <span />
       </div>
@@ -165,7 +222,8 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
             label={labels[i]}
             prev={prevSets[i]}
             exercise={exercise}
-            restSec={restSec}
+            restFor={restFor}
+            onSupersetNext={() => onSupersetNext(exercise.id)}
             onOpenType={(setId) => setSheet({ kind: 'type', setId })}
             onOpenRpe={(setId) => setSheet({ kind: 'rpe', setId })}
           />
@@ -248,6 +306,17 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
             <ArrowDown size={20} /> Mover abajo
           </button>
           <button
+            disabled={isLast}
+            onClick={() => {
+              void toggleSupersetWithNext(workoutId, exercise.id);
+              close();
+            }}
+            className="btn btn-ghost justify-start"
+          >
+            {linkedWithNext ? <Link2Off size={20} /> : <Link2 size={20} />}
+            {linkedWithNext ? 'Separar de la superserie' : 'Superserie con el siguiente'}
+          </button>
+          <button
             onClick={() => {
               close();
               setConfirmRemove(true);
@@ -258,6 +327,16 @@ export function ExerciseCard({ workoutId, exercise, sets, isFirst, isLast, restS
           </button>
         </div>
       </BottomSheet>
+
+      <Stopwatch
+        open={sheet?.kind === 'stopwatch'}
+        onClose={close}
+        onUse={(sec) => {
+          const target = sets.find((s) => s.completedAt == null);
+          if (target) void updateSet(target.id, { reps: sec });
+          close();
+        }}
+      />
 
       <PlateCalculator
         open={sheet?.kind === 'plates'}

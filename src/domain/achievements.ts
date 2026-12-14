@@ -1,5 +1,5 @@
 import type { Exercise, Goal, SbdSlot, Workout, WorkoutSet } from '../db/types';
-import { isWorkSet, startOfWeek } from './analytics';
+import { isLoadSet, isWorkSet, startOfWeek } from './analytics';
 
 // Logros calculados a partir del historial (no se guardan: siempre coinciden con los datos).
 
@@ -32,7 +32,7 @@ function maxWeightTimeline(sets: WorkoutSet[]): { at: number; value: number }[] 
   let max = 0;
   const out: { at: number; value: number }[] = [];
   for (const s of sets) {
-    if (!isWorkSet(s) || (s.weight ?? 0) <= max) continue;
+    if (!isLoadSet(s) || (s.weight ?? 0) <= max) continue;
     max = s.weight!;
     out.push({ at: s.completedAt!, value: max });
   }
@@ -94,7 +94,7 @@ export function computeAchievements(workouts: Workout[], sets: WorkoutSet[], exe
   let acc = 0;
   const tonTimeline: { at: number; value: number }[] = [];
   for (const s of chrono) {
-    if (!isWorkSet(s)) continue;
+    if (!isLoadSet(s)) continue;
     acc += (s.weight ?? 0) * s.reps!;
     tonTimeline.push({ at: s.completedAt!, value: acc });
   }

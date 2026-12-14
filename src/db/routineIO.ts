@@ -27,7 +27,13 @@ export async function saveDraft(draft: RoutineDraft): Promise<number> {
             created.set(key, id);
           }
         }
-        exercises.push({ exerciseId: id, sets: de.sets, ...(de.restSec ? { restSec: de.restSec } : {}), ...(de.notes ? { notes: de.notes } : {}) });
+        exercises.push({
+          exerciseId: id,
+          sets: de.sets,
+          ...(de.restSec ? { restSec: de.restSec } : {}),
+          ...(de.notes ? { notes: de.notes } : {}),
+          ...(de.superset ? { superset: de.superset } : {}),
+        });
       }
       days.push({ id: newId(), name: d.name, exercises });
     }

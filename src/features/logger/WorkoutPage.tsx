@@ -15,6 +15,7 @@ import { PrToast } from './PrToast';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ExercisePicker } from '../exercises/ExercisePicker';
 import { ExerciseCard } from './ExerciseCard';
+import { nextInSuperset } from '../../domain/rest';
 
 type Confirm = 'finish' | 'empty' | 'discard' | null;
 
@@ -105,6 +106,13 @@ export function WorkoutPage() {
               isLast={i === workout.exerciseOrder.length - 1}
               restSec={workout.restByExercise?.[exId]}
               deload={!!workout.deload}
+              workoutSets={sets}
+              exerciseOrder={workout.exerciseOrder}
+              supersets={workout.supersets}
+              onSupersetNext={(from) => {
+                const to = nextInSuperset(from, { exerciseOrder: workout.exerciseOrder, supersets: workout.supersets, workoutSets: sets });
+                if (to != null) setTimeout(() => document.getElementById(`ex-${to}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+              }}
             />
           );
         })}

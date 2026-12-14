@@ -1,4 +1,4 @@
-import type { Equipment, Exercise, ExerciseCategory, LoadTarget, MuscleMap, PlannedSet, Routine, SetType } from '../db/types';
+import type { Equipment, Exercise, ExerciseCategory, LoadTarget, Measure, MuscleMap, PlannedSet, Routine, SetType } from '../db/types';
 import { englishName, EXERCISE_NAMES_EN } from './exerciseNamesEn';
 
 // Importación de rutinas: texto libre, tablas (CSV / Excel / celdas pegadas) y
@@ -13,6 +13,7 @@ export interface ExerciseDefinition {
   equipment: Equipment;
   barWeight?: number;
   muscles?: MuscleMap;
+  measure?: Measure;
 }
 
 export interface DraftExercise {
@@ -25,6 +26,8 @@ export interface DraftExercise {
   sets: PlannedSet[];
   restSec?: number;
   notes?: string;
+  /** Letra de superserie (archivos de Fuerza). */
+  superset?: string;
   /** Definición completa (archivos de Fuerza) para crearlo igual en este dispositivo. */
   definition?: ExerciseDefinition;
 }
@@ -349,6 +352,9 @@ function clampRpe(v: number): LoadTarget | undefined {
 /** Tipo de serie por palabras clave; por defecto, efectiva. */
 export function parseSetType(text: string): SetType {
   const t = normalizeName(text);
+  if (/\b(drop ?sets?|dropset|descendentes?|strip ?sets?)\b/.test(t)) return 'drop';
+  if (/\b(rest ?pause|restpause|myo ?reps?)\b/.test(t)) return 'restpause';
+  if (/\b(cluster|clusters)\b/.test(t)) return 'cluster';
   if (/\b(top|tope|pesada|heavy single)\b/.test(t)) return 'top';
   if (/\b(back ?off|bajada|descarga)\b/.test(t)) return 'backoff';
   if (/\b(calentamiento|calent|warm ?up|aproximacion)\b/.test(t)) return 'warmup';
@@ -652,7 +658,7 @@ export interface RoutineFile {
     name: string;
     days: {
       name: string;
-      exercises: { exercise: ExerciseDefinition; restSec?: number; notes?: string; sets: PlannedSet[] }[];
+      exercises: { exercise: ExerciseDefinition; restSec?: number; notes?: string; superset?: string; sets: PlannedSet[] }[];
     }[];
   };
 }
@@ -670,9 +676,17 @@ export function toRoutineFile(routine: Routine, exercises: Map<number, Exercise>
         exercises: d.exercises.flatMap((pe) => {
           const e = exercises.get(pe.exerciseId);
           if (!e) return [];
-          const { name, category, equipment, barWeight, muscles } = e;
+          const { name, category, equipment, barWeight, muscles, measure } = e;
           const nameEn = englishName(name);
-          return [{ exercise: { name, ...(nameEn !== name && { nameEn }), category, equipment, barWeight, muscles }, restSec: pe.restSec, notes: pe.notes, sets: pe.sets }];
+          return [
+            {
+              exercise: { name, ...(nameEn !== name && { nameEn }), category, equipment, barWeight, muscles, ...(measure && { measure }) },
+              restSec: pe.restSec,
+              notes: pe.notes,
+              ...(pe.superset && { superset: pe.superset }),
+              sets: pe.sets,
+            },
+          ];
         }),
       })),
     },
@@ -701,6 +715,7 @@ export function draftFromRoutineFile(file: RoutineFile, exercises: Exercise[]): 
             sets: x.sets.map((s) => ({ ...s })),
             restSec: x.restSec,
             notes: x.notes,
+            ...(x.superset && { superset: x.superset }),
           };
         }),
       })),

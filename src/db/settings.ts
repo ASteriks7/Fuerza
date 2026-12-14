@@ -6,6 +6,8 @@ export interface AppSettings {
   restWorkingSec: number;
   /** Descanso tras series de calentamiento (s). */
   restWarmupSec: number;
+  /** Mini descanso de rest-pause y cluster (s). */
+  restMiniSec: number;
   restSound: boolean;
   restVibrate: boolean;
   /** Notificación del sistema al terminar el descanso con la app en segundo plano. */
@@ -25,6 +27,7 @@ export const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 export const DEFAULT_SETTINGS: AppSettings = {
   restWorkingSec: 180,
   restWarmupSec: 90,
+  restMiniSec: 20,
   restSound: true,
   restVibrate: true,
   restNotify: false,
