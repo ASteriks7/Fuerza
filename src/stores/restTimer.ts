@@ -9,7 +9,9 @@ interface RestTimerState {
   totalSec: number;
   /** Momento en que se disparó la alerta (para mostrar “terminado”). */
   doneAt: number | null;
-  start: (sec: number) => void;
+  /** Lo que viene después (para la voz): “Sentadilla, 140 kilos por 5”. */
+  next: string | null;
+  start: (sec: number, next?: string) => void;
   adjust: (deltaSec: number) => void;
   skip: () => void;
   markDone: () => void;
@@ -21,9 +23,10 @@ export const useRestTimer = create<RestTimerState>()(
       endsAt: null,
       totalSec: 0,
       doneAt: null,
-      start: (sec) => {
+      next: null,
+      start: (sec, next) => {
         void clearRestNotification();
-        set({ endsAt: Date.now() + sec * 1000, totalSec: sec, doneAt: null });
+        set({ endsAt: Date.now() + sec * 1000, totalSec: sec, doneAt: null, next: next ?? null });
       },
       adjust: (deltaSec) => {
         const { endsAt, totalSec, doneAt } = get();

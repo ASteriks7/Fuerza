@@ -1,5 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './schema';
+import type { Equipment } from './types';
+
+/** Lugar de entrenamiento con el equipo disponible (filtra la lista de ejercicios). */
+export interface Place {
+  id: string;
+  name: string;
+  equipment: Equipment[];
+}
 
 export interface AppSettings {
   /** Descanso tras series efectivas / top / back-off / fallo (s). */
@@ -27,6 +35,13 @@ export interface AppSettings {
   exportBackup: boolean;
   /** Subcarpeta de las notas dentro de la carpeta elegida. */
   notesPath: string;
+  /** Lugares de entrenamiento y el activo. */
+  places: Place[];
+  activePlace?: string;
+  /** Voz que anuncia el fin del descanso y la siguiente serie. */
+  voiceCoach: boolean;
+  /** APK: notificación fija mientras hay un entrenamiento en curso. */
+  workoutNotification: boolean;
 }
 
 export const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -46,6 +61,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   exportNotes: true,
   exportBackup: true,
   notesPath: 'Fuerza/Entrenamientos',
+  places: [],
+  activePlace: undefined,
+  voiceCoach: false,
+  workoutNotification: true,
 };
 
 export async function getSettings(): Promise<AppSettings> {

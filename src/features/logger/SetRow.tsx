@@ -23,11 +23,13 @@ interface Props {
   restFor: (set: WorkoutSet) => RestPlan;
   /** Tras completar sin descanso en una superserie: pasar al siguiente ejercicio. */
   onSupersetNext?: () => void;
+  /** Qué viene después de esta serie (para la voz). */
+  describeNext?: (set: WorkoutSet) => string | undefined;
   onOpenType: (setId: number) => void;
   onOpenRpe: (setId: number) => void;
 }
 
-export function SetRow({ set, label, prev, exercise, restFor, onSupersetNext, onOpenType, onOpenRpe }: Props) {
+export function SetRow({ set, label, prev, exercise, restFor, onSupersetNext, describeNext, onOpenType, onOpenRpe }: Props) {
   const done = set.completedAt != null;
   const timed = set.unit === 's';
   const fmtR = (n: number | undefined) => (timed ? fmtSeconds(n) : fmtNum(n));
@@ -88,7 +90,7 @@ export function SetRow({ set, label, prev, exercise, restFor, onSupersetNext, on
       if (settings.restVibrate) vibrate([60, 60, 120]);
     });
     const plan = restFor(set);
-    if (plan.seconds > 0) startRest(plan.seconds);
+    if (plan.seconds > 0) startRest(plan.seconds, describeNext?.(set));
     else useRestTimer.getState().skip();
     if (plan.reason === 'superset') onSupersetNext?.();
   };

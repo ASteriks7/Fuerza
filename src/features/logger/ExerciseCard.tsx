@@ -8,6 +8,7 @@ import { PlateCalculator } from '../plates/PlateCalculator';
 import type { Exercise, SetType, WorkoutSet } from '../../db/types';
 import { addSet, deleteSet, getPreviousSets, getRecentSessions, moveExercise, removeExercise, toggleSupersetWithNext, updateSet } from '../../db/workouts';
 import { restAfter } from '../../domain/rest';
+import { sayLoad } from '../../lib/voice';
 import { Stopwatch } from './Stopwatch';
 import { RPE_VALUES, rirFromRpe, roundE1RM } from '../../domain/e1rm';
 import { bestSet } from '../../domain/volume';
@@ -33,6 +34,8 @@ interface Props {
   supersets?: Record<number, string>;
   /** Pasa al siguiente ejercicio de la superserie. */
   onSupersetNext: (fromExerciseId: number) => void;
+  /** Nombre de otro ejercicio de la sesión (para la voz). */
+  nameOf: (exerciseId: number) => string | undefined;
 }
 
 type Sheet =
@@ -57,6 +60,7 @@ export function ExerciseCard({
   exerciseOrder,
   supersets,
   onSupersetNext,
+  nameOf,
 }: Props) {
   const prevSets = useLiveQuery(() => getPreviousSets(exercise.id, workoutId), [exercise.id, workoutId]) ?? [];
   const sessions = useLiveQuery(() => getRecentSessions(exercise.id, workoutId), [exercise.id, workoutId]) ?? [];
@@ -75,6 +79,22 @@ export function ExerciseCard({
   const groupMembers = group ? exerciseOrder.filter((id) => supersets![id] === group) : [];
   const nextId = exerciseOrder[exerciseOrder.indexOf(exercise.id) + 1];
   const linkedWithNext = !!group && nextId != null && supersets?.[nextId] === group;
+  /** Siguiente serie pendiente: de este ejercicio o, si no quedan, del siguiente con series pendientes. */
+  const describeNext = (done: WorkoutSet): string | undefined => {
+    const say = (s: WorkoutSet, name: string) => {
+      const w = s.weight ?? prevSets[s.order]?.weight;
+      const r = s.reps ?? prevSets[s.order]?.reps;
+      const load = sayLoad(w, r, s.unit);
+      return load ? `${name}, ${load}` : name;
+    };
+    const mine = sets.filter((s) => s.completedAt == null && s.id !== done.id && s.order > done.order).sort((a, b) => a.order - b.order)[0];
+    if (mine) return say(mine, exercise.name);
+    for (const id of exerciseOrder.slice(exerciseOrder.indexOf(exercise.id) + 1)) {
+      const s = workoutSets.filter((x) => x.exerciseId === id && x.completedAt == null).sort((a, b) => a.order - b.order)[0];
+      if (s) return say(s, nameOf(id) ?? 'siguiente ejercicio');
+    }
+    return undefined;
+  };
   const restFor = (s: WorkoutSet) =>
     restAfter(s, {
       exerciseSets: sets,
@@ -241,6 +261,7 @@ export function ExerciseCard({
             prev={prevSets[i]}
             exercise={exercise}
             restFor={restFor}
+            describeNext={describeNext}
             onSupersetNext={() => onSupersetNext(exercise.id)}
             onOpenType={(setId) => setSheet({ kind: 'type', setId })}
             onOpenRpe={(setId) => setSheet({ kind: 'rpe', setId })}

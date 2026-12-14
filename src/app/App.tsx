@@ -23,6 +23,7 @@ const router = createBrowserRouter([
       // Las gráficas (Recharts) se cargan solo al abrir Progreso.
       { path: '/progress', lazy: async () => ({ Component: (await import('../features/progress/ProgressPage')).ProgressPage }) },
       { path: '/exercises', element: <ExercisesPage /> },
+      { path: '/tools', lazy: async () => ({ Component: (await import('../features/tools/ToolsPage')).ToolsPage }) },
       { path: '/settings', element: <SettingsPage /> },
       { path: '/routines', element: <RoutinesPage /> },
       { path: '/routines/import', element: <ImportRoutinePage /> },
