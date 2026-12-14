@@ -58,12 +58,17 @@ export interface Exercise {
   howTo?: string;
   /** Enlace propio a un video o imagen de referencia (opcional, solo http/https). */
   videoUrl?: string;
+  /** reps (por defecto), segundos (planchas, isométricos) o metros (paseos). */
+  measure?: Measure;
   isCustom: boolean;
   /** 0 | 1 para poder indexarlo (IndexedDB no indexa booleanos). */
   archived: 0 | 1;
 }
 
-export type SetType = 'warmup' | 'working' | 'top' | 'backoff' | 'failure';
+export type SetType = 'warmup' | 'working' | 'top' | 'backoff' | 'failure' | 'drop' | 'restpause' | 'cluster';
+
+/** Qué se registra en la columna de repeticiones: reps, segundos o metros. */
+export type Measure = 'reps' | 'time' | 'distance';
 
 export type LoadTarget =
   | { kind: 'pct1rm'; pct: number }
@@ -79,6 +84,8 @@ export interface PlannedSet {
 export interface PlannedExercise {
   exerciseId: number;
   restSec?: number;
+  /** Letra de superserie: los ejercicios seguidos con la misma letra se alternan. */
+  superset?: string;
   notes?: string;
   sets: PlannedSet[];
 }
@@ -125,6 +132,8 @@ export interface Workout {
   exerciseOrder: number[];
   /** Descanso por ejercicio definido en la rutina (s). */
   restByExercise?: Record<number, number>;
+  /** Superseries de la sesión: ejercicio → letra del grupo. */
+  supersets?: Record<number, string>;
   notes?: string;
   /** Entrenamiento de semana de descarga (no cuenta para la progresión de cargas). */
   deload?: boolean;
@@ -146,6 +155,8 @@ export interface WorkoutSet {
   e1rm?: number;
   /** Objetivo de la rutina (solo informativo durante el registro). */
   target?: LoadTarget;
+  /** Ejercicio por tiempo (s) o distancia (m): `reps` guarda segundos o metros. Sin e1RM ni tonelaje. */
+  unit?: 's' | 'm';
 }
 
 /** Meta del usuario: e1RM o peso real de un ejercicio, o total SBD (mejores pesos). */

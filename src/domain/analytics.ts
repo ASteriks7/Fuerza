@@ -9,6 +9,11 @@ export function isWorkSet(s: WorkoutSet): boolean {
   return s.completedAt != null && s.type !== 'warmup' && (s.reps ?? 0) > 0;
 }
 
+/** Serie efectiva medida en repeticiones (las de tiempo o distancia no suman tonelaje ni e1RM). */
+export function isLoadSet(s: WorkoutSet): boolean {
+  return isWorkSet(s) && !s.unit;
+}
+
 /** Medianoche local del día de ts. */
 export function startOfDay(ts: number): number {
   const d = new Date(ts);
@@ -40,7 +45,7 @@ export function repPRs(sets: WorkoutSet[], targets: number[] = [1, 2, 3, 5, 8, 1
   for (const n of targets) {
     let best: RepPR | undefined;
     for (const s of sets) {
-      if (!isWorkSet(s) || s.weight == null || (s.reps ?? 0) < n) continue;
+      if (!isLoadSet(s) || s.weight == null || (s.reps ?? 0) < n) continue;
       const date = s.completedAt!;
       if (!best || s.weight > best.weight || (s.weight === best.weight && date < best.date)) {
         best = { weight: s.weight, reps: s.reps!, date, workoutId: s.workoutId };
@@ -95,7 +100,7 @@ export function weeklyTonnage(sets: WorkoutSet[], weeks: number, now = Date.now(
   }
   const index = new Map(out.map((w, i) => [w.weekStart, i]));
   for (const s of sets) {
-    if (!isWorkSet(s)) continue;
+    if (!isLoadSet(s)) continue;
     const i = index.get(startOfWeek(s.completedAt!));
     if (i != null) out[i].kg += (s.weight ?? 0) * s.reps!;
   }
@@ -129,7 +134,7 @@ export function volumeTotals(sets: WorkoutSet[], now = Date.now()): VolumeTotals
   const year = new Date(d.getFullYear(), 0, 1).getTime();
   const t: VolumeTotals = { week: 0, month: 0, year: 0, all: 0, reps: 0 };
   for (const s of sets) {
-    if (!isWorkSet(s)) continue;
+    if (!isLoadSet(s)) continue;
     const v = (s.weight ?? 0) * s.reps!;
     const at = s.completedAt!;
     t.all += v;

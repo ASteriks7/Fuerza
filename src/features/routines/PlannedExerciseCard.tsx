@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, CircleHelp, Minus, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Link2, Link2Off, Minus, MoreVertical, Plus, Trash2, X } from 'lucide-react';
 import { db } from '../../db/schema';
 import type { Exercise, LoadTarget, PlannedExercise, PlannedSet, SetType } from '../../db/types';
 import { getReference1RM } from '../../db/routines';
@@ -21,6 +21,9 @@ interface Props {
   onChange: (pe: PlannedExercise) => void;
   onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
+  /** Une o separa este ejercicio del siguiente en una superserie. */
+  onToggleSuperset: () => void;
+  linkedWithNext: boolean;
 }
 
 type Kind = LoadTarget['kind'] | 'none';
@@ -29,7 +32,8 @@ const KIND_LABEL: Record<Kind, string> = { none: '—', pct1rm: '%1RM', rpe: 'RP
 
 const ROW = 'grid grid-cols-[2rem_3.25rem_3.75rem_minmax(0,1fr)_2.25rem] items-center gap-1';
 
-export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, onMove, onRemove }: Props) {
+export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, onMove, onRemove, onToggleSuperset, linkedWithNext }: Props) {
+  const unitLabel = exercise?.measure === 'time' ? 'Seg' : exercise?.measure === 'distance' ? 'Metros' : 'Reps';
   const { loadIncrement, restWorkingSec } = useSettings();
   const ref = useLiveQuery(() => getReference1RM(pe.exerciseId), [pe.exerciseId]);
   const [menu, setMenu] = useState(false);
@@ -83,9 +87,10 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
   };
 
   return (
-    <section className="card p-2">
+    <section className={`card p-2 ${pe.superset ? 'border-l-4 border-l-top' : ''}`}>
       <header className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
+          {pe.superset && <p className="text-[11px] font-bold tracking-wider text-top uppercase">Superserie {pe.superset}</p>}
           <h3 className="truncate text-lg font-bold text-accent">{exercise?.name ?? 'Ejercicio'}</h3>
           <button
             onClick={() => {
@@ -111,7 +116,7 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
 
       <div className={`${ROW} px-1 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase`}>
         <span className="text-center">Serie</span>
-        <span className="text-center">Reps</span>
+        <span className="text-center">{unitLabel}</span>
         <span className="text-center">Carga</span>
         <span className="text-center">Objetivo</span>
         <span />
@@ -192,6 +197,10 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
           </button>
           <button disabled={isLast} onClick={() => { onMove(1); setMenu(false); }} className="btn btn-ghost justify-start">
             <ArrowDown size={20} /> Mover abajo
+          </button>
+          <button disabled={isLast} onClick={() => { onToggleSuperset(); setMenu(false); }} className="btn btn-ghost justify-start">
+            {linkedWithNext ? <Link2Off size={20} /> : <Link2 size={20} />}
+            {linkedWithNext ? 'Separar de la superserie' : 'Superserie con el siguiente'}
           </button>
           {rest != null && (
             <button onClick={() => { setRest(undefined); setMenu(false); }} className="btn btn-ghost justify-start">

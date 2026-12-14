@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 import { db } from './schema';
 import type { Routine, RoutineDay, WorkoutSet } from './types';
-import { getActiveWorkout, getPreviousSets } from './workouts';
+import { getActiveWorkout, getPreviousSets, normalizeSupersets, unitFor } from './workouts';
 import { getSettings } from './settings';
 import { resolveTargetWeight, roundToIncrement } from '../domain/load';
 import { DELOAD_LOAD_FACTOR, deloadSets, isDeloadWeek, reducesLoad } from '../domain/deload';
@@ -73,6 +73,7 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
   const refs = new Map(
     await Promise.all(exerciseIds.map(async (id) => [id, (await getReference1RM(id))?.value] as const)),
   );
+  const units = new Map((await db.exercises.bulkGet(exerciseIds)).map((e, i) => [exerciseIds[i], unitFor(e)] as const));
   const deload = isDeloadWeek(routine.deload, now) ? routine.deload!.style : undefined;
   // Descarga con menos carga y series sin objetivo: −10 % del peso de la última sesión normal.
   const prevByExercise = new Map<number, WorkoutSet[]>();
@@ -82,6 +83,9 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
   return db.transaction('rw', db.workouts, db.sets, async () => {
     const restByExercise: Record<number, number> = {};
     for (const pe of day.exercises) if (pe.restSec) restByExercise[pe.exerciseId] = pe.restSec;
+    const groups: Record<number, string> = {};
+    for (const pe of day.exercises) if (pe.superset) groups[pe.exerciseId] = pe.superset;
+    const supersets = normalizeSupersets(exerciseIds, groups);
 
     const workoutId = await db.workouts.add({
       routineId,
@@ -92,6 +96,7 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
       status: 'active',
       exerciseOrder: exerciseIds,
       restByExercise,
+      ...(supersets && { supersets }),
     });
 
     const sets: Omit<WorkoutSet, 'id'>[] = [];
@@ -106,6 +111,7 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
           const prev = prevByExercise.get(pe.exerciseId)?.[order]?.weight;
           if (prev) weight = roundToIncrement(prev * DELOAD_LOAD_FACTOR, loadIncrement);
         }
+        const unit = units.get(pe.exerciseId);
         sets.push({
           workoutId,
           exerciseId: pe.exerciseId,
@@ -114,6 +120,7 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
           reps: ps.reps || undefined,
           weight,
           target: ps.target,
+          ...(unit && { unit }),
         });
       }
     }

@@ -311,8 +311,41 @@ const SEED: Seed[] = [
   other('Caminata de manos (handstand walk)', 'upper', 'bodyweight', m('frontDelts triceps', 'traps abs forearms obliques')),
 ];
 
+
+/** Ejercicios que se registran por tiempo (s) o distancia (m) en vez de repeticiones. */
+const MEASURES: Record<string, 'time' | 'distance'> = {
+  'Plancha': 'time',
+  'Plancha lateral': 'time',
+  'Plancha Copenhague': 'time',
+  'Hollow hold': 'time',
+  'L-sit': 'time',
+  'Pino contra la pared': 'time',
+  'Hiperextensión isométrica': 'time',
+  'Isométrico Zercher': 'time',
+  'Sentadilla isométrica en pines': 'time',
+  'Press banca isométrico en pines': 'time',
+  'Peso muerto isométrico en pines': 'time',
+  'Salto con cuerda': 'time',
+  'Paseo del granjero': 'distance',
+  'Paseo de maleta': 'distance',
+  'Paseo overhead unilateral': 'distance',
+  'Paseo overhead con barra': 'distance',
+  'Paseo overhead con mancuernas': 'distance',
+  'Paseo en rack frontal': 'distance',
+  'Paseo Zercher': 'distance',
+  'Paseo del oso': 'distance',
+  'Paseo overhead con disco': 'distance',
+  'Paseo overhead agarre de arrancada': 'distance',
+  'Paseo overhead bottom-up': 'distance',
+  'Paseo mixto (rack y overhead)': 'distance',
+  'Paseo con yugo': 'distance',
+  'Paseo con saco de arena': 'distance',
+  'Caminata de manos (handstand walk)': 'distance',
+};
+
 export const SEED_EXERCISES: Omit<Exercise, 'id'>[] = SEED.map((e) => ({
   ...e,
+  ...(MEASURES[e.name] && { measure: MEASURES[e.name] }),
   isCustom: false,
   archived: 0,
 }));
@@ -336,7 +369,12 @@ export async function syncSeedExercises(table: EntityTable<Exercise, 'id'> | Tab
   for (const seed of SEED_EXERCISES) {
     const found = byName.get(key(seed.name));
     if (!found) toAdd.push(seed);
-    else if (!found.muscles && seed.muscles) await table.update(found.id, { muscles: seed.muscles });
+    else {
+      const patch: Partial<Exercise> = {};
+      if (!found.muscles && seed.muscles) patch.muscles = seed.muscles;
+      if (!found.measure && seed.measure) patch.measure = seed.measure;
+      if (Object.keys(patch).length) await table.update(found.id, patch);
+    }
   }
   if (toAdd.length) await table.bulkAdd(toAdd as Exercise[]);
 }

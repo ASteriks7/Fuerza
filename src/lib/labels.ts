@@ -67,9 +67,15 @@ export const SET_TYPES: Record<SetType, { label: string; short: string; color: s
   top: { label: 'Top Set', short: 'T', color: 'text-top' },
   backoff: { label: 'Back-off', short: 'B', color: 'text-backoff' },
   failure: { label: 'Fallo', short: 'F', color: 'text-danger' },
+  drop: { label: 'Drop set (bajando peso, sin descanso)', short: 'D', color: 'text-rose-300' },
+  restpause: { label: 'Rest-pause (mini descanso)', short: 'RP', color: 'text-amber-300' },
+  cluster: { label: 'Cluster (bloques con mini descanso)', short: 'CL', color: 'text-emerald-300' },
 };
 
-export const SET_TYPE_ORDER: SetType[] = ['warmup', 'working', 'top', 'backoff', 'failure'];
+export const SET_TYPE_ORDER: SetType[] = ['warmup', 'working', 'top', 'backoff', 'failure', 'drop', 'restpause', 'cluster'];
+
+/** Series que van seguidas de la anterior con descanso nulo (drop) o corto (rest-pause, cluster). */
+export const MINI_REST_TYPES: SetType[] = ['drop', 'restpause', 'cluster'];
 
 /** Etiquetas de la columna “Serie”: efectivas numeradas, el resto con letra. */
 export function setLabels(types: SetType[]): string[] {

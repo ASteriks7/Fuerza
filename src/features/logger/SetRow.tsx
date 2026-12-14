@@ -6,7 +6,8 @@ import { usePrToast } from './PrToast';
 import { useSettings } from '../../db/settings';
 import { useRestTimer } from '../../stores/restTimer';
 import { estimate1RM, roundE1RM } from '../../domain/e1rm';
-import { fmtNum, parseNum } from '../../lib/format';
+import { fmtNum, fmtSeconds, parseNum, parseSeconds } from '../../lib/format';
+import type { RestPlan } from '../../domain/rest';
 import { unlockAudio, vibrate } from '../../lib/alerts';
 import { describeTarget, SET_TYPES } from '../../lib/labels';
 
@@ -18,16 +19,20 @@ interface Props {
   label: string;
   prev?: WorkoutSet;
   exercise: Exercise;
-  /** Descanso definido en la rutina para este ejercicio (s). */
-  restSec?: number;
+  /** Descanso que toca tras completar esta serie (según tipo, superserie y rutina). */
+  restFor: (set: WorkoutSet) => RestPlan;
+  /** Tras completar sin descanso en una superserie: pasar al siguiente ejercicio. */
+  onSupersetNext?: () => void;
   onOpenType: (setId: number) => void;
   onOpenRpe: (setId: number) => void;
 }
 
-export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpenRpe }: Props) {
+export function SetRow({ set, label, prev, exercise, restFor, onSupersetNext, onOpenType, onOpenRpe }: Props) {
   const done = set.completedAt != null;
+  const timed = set.unit === 's';
+  const fmtR = (n: number | undefined) => (timed ? fmtSeconds(n) : fmtNum(n));
   const [w, setW] = useState(fmtNum(set.weight));
-  const [r, setR] = useState(fmtNum(set.reps));
+  const [r, setR] = useState(fmtR(set.reps));
   const [error, setError] = useState(false);
   const wRef = useRef<HTMLInputElement>(null);
   const rRef = useRef<HTMLInputElement>(null);
@@ -40,11 +45,12 @@ export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpen
     if (document.activeElement !== wRef.current) setW(fmtNum(set.weight));
   }, [set.weight]);
   useEffect(() => {
-    if (document.activeElement !== rRef.current) setR(fmtNum(set.reps));
+    if (document.activeElement !== rRef.current) setR(fmtR(set.reps));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [set.reps]);
 
   const parsedW = parseNum(w);
-  const parsedR = parseReps(r);
+  const parsedR = timed ? parseSeconds(r) : parseReps(r);
 
   const commitW = () => {
     if (parsedW !== set.weight) void updateSet(set.id, { weight: parsedW });
@@ -56,7 +62,7 @@ export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpen
   const copyPrev = () => {
     if (!prev || done) return;
     setW(fmtNum(prev.weight));
-    setR(fmtNum(prev.reps));
+    setR(fmtR(prev.reps));
     void updateSet(set.id, { weight: prev.weight, reps: prev.reps });
   };
 
@@ -70,7 +76,7 @@ export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpen
     if (!ok) {
       setError(true);
       setTimeout(() => setError(false), 500);
-      const missingWeight = parsedW == null && prev?.weight == null && exercise.equipment !== 'bodyweight';
+      const missingWeight = parsedW == null && prev?.weight == null && exercise.equipment !== 'bodyweight' && !set.unit;
       (missingWeight ? wRef : rRef).current?.focus();
       return;
     }
@@ -81,13 +87,22 @@ export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpen
       usePrToast.getState().show(exercise.name, hits);
       if (settings.restVibrate) vibrate([60, 60, 120]);
     });
-    startRest(set.type === 'warmup' ? settings.restWarmupSec : (restSec ?? settings.restWorkingSec));
+    const plan = restFor(set);
+    if (plan.seconds > 0) startRest(plan.seconds);
+    else useRestTimer.getState().skip();
+    if (plan.reason === 'superset') onSupersetNext?.();
   };
 
   // e1RM en vivo con lo escrito o, si está vacío, con lo que se usaría al completar.
   const effW = parsedW ?? prev?.weight;
   const effR = parsedR ?? prev?.reps;
-  const e1rm = estimate1RM(effW, effR, set.rpe);
+  const e1rm = set.unit ? 0 : estimate1RM(effW, effR, set.rpe);
+  const unitLabel = set.unit === 's' ? '' : set.unit === 'm' ? ' m' : '';
+  const prevText = prev
+    ? set.unit
+      ? `${prev.weight ? `${fmtNum(prev.weight)} kg · ` : ''}${fmtR(prev.reps)}${unitLabel}`
+      : `${fmtNum(prev.weight)}×${prev.reps}${prev.rpe ? ` @${fmtNum(prev.rpe)}` : ''}`
+    : '—';
   const typeMeta = SET_TYPES[set.type];
 
   const inputCls = `h-11 w-full min-w-0 rounded-lg text-center text-lg font-semibold tabular-nums outline-none placeholder:text-muted/50 focus:ring-2 focus:ring-accent ${
@@ -113,7 +128,7 @@ export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpen
           <span className="block truncate text-[11px] font-semibold text-top">obj. {describeTarget(set.target)}</span>
         )}
         <span className="block truncate text-xs text-muted">
-          {prev ? `${fmtNum(prev.weight)}×${prev.reps}${prev.rpe ? ` @${fmtNum(prev.rpe)}` : ''}` : '—'}
+          {prevText}
         </span>
         {e1rm > 0 && (
           <span className={`block truncate text-[11px] font-semibold ${done ? 'text-ok' : 'text-accent/80'}`}>
@@ -129,7 +144,7 @@ export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpen
         onBlur={commitW}
         onFocus={(e) => e.target.select()}
         onKeyDown={(e) => e.key === 'Enter' && rRef.current?.focus()}
-        placeholder={fmtNum(prev?.weight)}
+        placeholder={fmtNum(prev?.weight) || (set.unit ? '0' : '')}
         inputMode="decimal"
         enterKeyHint="next"
         aria-label="Peso en kg"
@@ -143,10 +158,10 @@ export function SetRow({ set, label, prev, exercise, restSec, onOpenType, onOpen
         onBlur={commitR}
         onFocus={(e) => e.target.select()}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-        placeholder={fmtNum(prev?.reps)}
+        placeholder={fmtR(prev?.reps)}
         inputMode="numeric"
         enterKeyHint="done"
-        aria-label="Repeticiones"
+        aria-label={timed ? 'Segundos (acepta 1:30)' : set.unit === 'm' ? 'Metros' : 'Repeticiones'}
         className={inputCls}
       />
 

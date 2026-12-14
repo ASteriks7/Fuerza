@@ -41,6 +41,26 @@ export class FuerzaDB extends Dexie {
     // v5: registro corporal (peso, medidas) y fotos de progreso.
     this.version(5).stores({ bodyLogs: '++id, &date', photos: '++id, date' });
 
+    // v6: ejercicios por tiempo o distancia (planchas, isométricos, paseos).
+    // Las series ya registradas de esos ejercicios pasan a guardar su unidad (sin tonelaje ni e1RM).
+    this.version(6)
+      .stores({})
+      .upgrade(async (tx) => {
+        await syncSeedExercises(tx.table('exercises'));
+        const measured = (await tx.table<Exercise>('exercises').toArray()).filter((e) => e.measure && e.measure !== 'reps');
+        for (const ex of measured) {
+          const unit = ex.measure === 'time' ? 's' : 'm';
+          await tx
+            .table<WorkoutSet>('sets')
+            .where('exerciseId')
+            .equals(ex.id)
+            .modify((st) => {
+              st.unit = unit;
+              delete st.e1rm;
+            });
+        }
+      });
+
     this.on('populate', (tx) => {
       tx.table('exercises').bulkAdd(SEED_EXERCISES);
     });

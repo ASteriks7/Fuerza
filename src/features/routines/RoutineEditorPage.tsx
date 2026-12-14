@@ -11,6 +11,7 @@ import { BottomSheet } from '../../components/ui/BottomSheet';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ExercisePicker } from '../exercises/ExercisePicker';
 import { PlannedExerciseCard } from './PlannedExerciseCard';
+import { normalizePlanned, togglePlannedSuperset } from '../../domain/supersets';
 import { MuscleSummary } from './MuscleSummary';
 import { DeloadCard } from './DeloadCard';
 import { isDeloadWeek } from '../../domain/deload';
@@ -147,9 +148,17 @@ export function RoutineEditorPage() {
               const j = i + dir;
               if (j < 0 || j >= list.length) return;
               [list[i], list[j]] = [list[j], list[i]];
+              r.days[idx].exercises = normalizePlanned(list);
             })
           }
-          onRemove={() => update((r) => void r.days[idx].exercises.splice(i, 1))}
+          onRemove={() =>
+            update((r) => {
+              r.days[idx].exercises.splice(i, 1);
+              r.days[idx].exercises = normalizePlanned(r.days[idx].exercises);
+            })
+          }
+          linkedWithNext={!!pe.superset && day.exercises[i + 1]?.superset === pe.superset}
+          onToggleSuperset={() => update((r) => void (r.days[idx].exercises = togglePlannedSuperset(r.days[idx].exercises, i)))}
         />
       ))}
 
