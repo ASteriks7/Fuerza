@@ -5,6 +5,8 @@ import type { Equipment, Exercise, ExerciseCategory, Measure, Muscle, MuscleMap 
 import { parseNum } from '../../lib/format';
 import { CATEGORY_LABELS, EQUIPMENT_LABELS, MUSCLE_LABELS, MUSCLES } from '../../lib/labels';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { ProgressionSheet } from './ProgressionSheet';
+import { RULE_LABELS } from '../../domain/progressionRules';
 import { builtInGuide, safeUrl } from '../../domain/exerciseGuides';
 
 interface Props {
@@ -37,6 +39,7 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
   const [howTo, setHowTo] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [measure, setMeasure] = useState<Measure>('reps');
+  const [ruleOpen, setRuleOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -180,6 +183,16 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
           </label>
         )}
 
+        {exercise && (
+          <button onClick={() => setRuleOpen(true)} className="flex min-h-12 items-center justify-between rounded-xl bg-surface-2 px-3 text-left">
+            <span>
+              <span className="block text-sm font-semibold">Progresión de cargas</span>
+              <span className="block text-xs text-muted">{RULE_LABELS[exercise.progression?.kind ?? 'auto'].label}</span>
+            </span>
+            <span className="text-sm font-semibold text-accent">Cambiar</span>
+          </button>
+        )}
+
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium text-muted">Cómo se hace (opcional)</span>
           <textarea
@@ -214,6 +227,7 @@ export function ExerciseForm({ open, onClose, exercise, initialName = '', onSave
           </button>
         )}
       </div>
+      {exercise && <ProgressionSheet open={ruleOpen} onClose={() => setRuleOpen(false)} exercise={exercise} />}
     </BottomSheet>
   );
 }

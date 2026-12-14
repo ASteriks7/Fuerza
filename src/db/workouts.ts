@@ -48,6 +48,32 @@ export async function getPreviousSets(
     .sort((a, b) => a.order - b.order);
 }
 
+/**
+ * Últimas `n` sesiones (completadas, sin descargas) de un ejercicio, la más reciente primero.
+ * Cada sesión son sus series ordenadas.
+ */
+export async function getRecentSessions(exerciseId: number, excludeWorkoutId?: number, n = 6): Promise<WorkoutSet[][]> {
+  const deloadIds = new Set(await db.workouts.filter((w) => !!w.deload).primaryKeys());
+  const recent = await db.sets
+    .where('[exerciseId+completedAt]')
+    .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
+    .reverse()
+    .filter((s) => s.workoutId !== excludeWorkoutId && !deloadIds.has(s.workoutId))
+    .limit(n * 15)
+    .toArray();
+  const order: number[] = [];
+  const by = new Map<number, WorkoutSet[]>();
+  for (const s of recent) {
+    if (!by.has(s.workoutId)) {
+      if (order.length >= n) continue;
+      order.push(s.workoutId);
+      by.set(s.workoutId, []);
+    }
+    by.get(s.workoutId)!.push(s);
+  }
+  return order.map((w) => by.get(w)!.sort((a, b) => a.order - b.order));
+}
+
 export async function addExerciseToWorkout(workoutId: number, exerciseId: number): Promise<void> {
   const previous = await getPreviousSets(exerciseId, workoutId);
   const unit = unitFor(await db.exercises.get(exerciseId));
