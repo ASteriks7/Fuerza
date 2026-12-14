@@ -20,6 +20,13 @@ export interface AppSettings {
   loadIncrement: number;
   /** Sexo para DOTS/Wilks (opcional). */
   sex?: 'm' | 'f';
+  /** Carpeta para la exportación automática (APK): p. ej. la bóveda de Obsidian. */
+  exportFolder?: { uri: string; name: string };
+  /** Al terminar un entrenamiento: nota Markdown y/o copia de seguridad en la carpeta. */
+  exportNotes: boolean;
+  exportBackup: boolean;
+  /** Subcarpeta de las notas dentro de la carpeta elegida. */
+  notesPath: string;
 }
 
 export const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -35,6 +42,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   availablePlates: ALL_PLATES,
   loadIncrement: 2.5,
   sex: undefined,
+  exportFolder: undefined,
+  exportNotes: true,
+  exportBackup: true,
+  notesPath: 'Fuerza/Entrenamientos',
 };
 
 export async function getSettings(): Promise<AppSettings> {
