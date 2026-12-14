@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Plus, Search } from 'lucide-react';
+import { Check, MapPin, Plus, Search } from 'lucide-react';
 import { db } from '../../db/schema';
+import { useSettings } from '../../db/settings';
 import type { Exercise, ExerciseCategory } from '../../db/types';
 import { CATEGORY_LABELS, EQUIPMENT_LABELS, MUSCLE_LABELS } from '../../lib/labels';
 
@@ -29,19 +30,25 @@ export function ExerciseList({ onSelect, onCreate, disabledIds = [] }: Props) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<ExerciseCategory | 'all'>('all');
   const exercises = useLiveQuery(() => db.exercises.where('archived').equals(0).toArray(), []);
+  const { places, activePlace } = useSettings();
+  const place = places.find((p) => p.id === activePlace);
+  const [onlyPlace, setOnlyPlace] = useState(true);
+  const usePlace = !!place && onlyPlace;
 
   const filtered = useMemo(() => {
     const nq = normalize(q.trim());
     return (exercises ?? [])
       // La búsqueda también encuentra por músculo principal (p. ej. “gluteo”).
       .filter((e) => (cat === 'all' || e.category === cat) && (!nq || normalize(e.name).includes(nq) || primaryText(e, true).includes(nq)))
+      // Lugar activo: solo ejercicios con el equipo disponible (el peso corporal siempre vale).
+      .filter((e) => !usePlace || e.equipment === 'bodyweight' || place!.equipment.includes(e.equipment))
       .sort((a, b) => {
         // Los tres levantamientos de competición primero, en orden S → B → D.
         const ra = SBD_RANK[a.sbdSlot ?? ''] ?? 9;
         const rb = SBD_RANK[b.sbdSlot ?? ''] ?? 9;
         return ra - rb || a.name.localeCompare(b.name, 'es');
       });
-  }, [exercises, q, cat]);
+  }, [exercises, q, cat, usePlace, place]);
 
   return (
     <div className="flex flex-col">
@@ -58,6 +65,11 @@ export function ExerciseList({ onSelect, onCreate, disabledIds = [] }: Props) {
           />
         </label>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {place && (
+            <button className="chip shrink-0" data-active={onlyPlace} onClick={() => setOnlyPlace(!onlyPlace)}>
+              <MapPin size={14} /> {place.name}
+            </button>
+          )}
           <button className="chip" data-active={cat === 'all'} onClick={() => setCat('all')}>
             Todos
           </button>

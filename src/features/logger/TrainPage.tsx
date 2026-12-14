@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BellRing, CalendarDays, ChevronRight, Disc3, Play, Plus, X } from 'lucide-react';
+import { BellRing, Calculator, CalendarDays, ChevronRight, Disc3, Play, Plus, X } from 'lucide-react';
 import { db } from '../../db/schema';
 import { getActiveWorkout, startEmptyWorkout } from '../../db/workouts';
 import { startWorkoutFromRoutine } from '../../db/routines';
@@ -103,9 +103,14 @@ export function TrainPage() {
         ))}
       </section>
 
-      <button onClick={() => setPlates(true)} className="btn btn-ghost w-full">
-        <Disc3 size={20} /> Calculadora de discos
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <Link to="/tools" className="btn btn-ghost">
+          <Calculator size={20} /> Calculadoras
+        </Link>
+        <button onClick={() => setPlates(true)} className="btn btn-ghost">
+          <Disc3 size={20} /> Discos
+        </button>
+      </div>
       <PlateCalculator open={plates} onClose={() => setPlates(false)} />
     </div>
   );

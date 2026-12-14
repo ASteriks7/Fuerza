@@ -18,7 +18,10 @@ export interface Suggestion {
  * Es la inversa de la fórmula de e1RM de la app (Epley ajustada por RIR), así que es coherente con ella.
  */
 export function weightForRpe(e1rm: number, reps: number, rpe: number, increment: number): number {
-  return roundToIncrement(e1rm / (1 + (reps + rirFromRpe(rpe)) / 30), increment);
+  const toFailure = reps + rirFromRpe(rpe);
+  // Igual que estimate1RM: un single a RPE 10 es el propio 1RM.
+  if (toFailure <= 1) return roundToIncrement(e1rm, increment);
+  return roundToIncrement(e1rm / (1 + toFailure / 30), increment);
 }
 
 interface Options {

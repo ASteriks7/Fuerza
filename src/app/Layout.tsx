@@ -6,7 +6,12 @@ import type { Workout } from '../db/types';
 import { RestTimerBar, RestTimerEngine } from '../features/logger/RestTimer';
 import { useNow } from '../hooks/useNow';
 import { UpdateBanner } from './UpdateBanner';
-import { fmtDuration } from '../lib/format';
+import { fmtDuration, fmtNum } from '../lib/format';
+import { useEffect } from 'react';
+import { db } from '../db/schema';
+import { useSettings } from '../db/settings';
+import { tonnage } from '../domain/volume';
+import { clearWorkoutNotification, showWorkoutNotification } from '../lib/workoutNotification';
 
 const NAV = [
   { to: '/', label: 'Entrenar', icon: Dumbbell },
@@ -55,8 +60,32 @@ export function Layout() {
       {/* APK edge-to-edge: franja opaca bajo la barra de estado (0 px en navegador). */}
       <div className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-bg" />
       <RestTimerEngine />
+      <WorkoutNotifier />
     </div>
   );
+}
+
+/** APK: mantiene la notificación fija del entrenamiento en curso (series y volumen). */
+function WorkoutNotifier() {
+  const { workoutNotification } = useSettings();
+  const info = useLiveQuery(async () => {
+    const w = await getActiveWorkout();
+    if (!w) return null;
+    const sets = await db.sets.where('workoutId').equals(w.id).toArray();
+    const done = sets.filter((s) => s.completedAt != null && s.type !== 'warmup');
+    const kg = Math.round(tonnage(sets));
+    return { name: w.name ?? 'Entrenamiento', n: done.length, kg, pending: sets.length - sets.filter((s) => s.completedAt != null).length };
+  }, []);
+  useEffect(() => {
+    if (info === undefined) return;
+    if (!info || !workoutNotification) {
+      void clearWorkoutNotification();
+      return;
+    }
+    const body = `${info.n} ${info.n === 1 ? 'serie' : 'series'}${info.kg ? ` · ${fmtNum(info.kg)} kg` : ''}${info.pending ? ` · quedan ${info.pending}` : ''}`;
+    void showWorkoutNotification(`En curso · ${info.name}`, body);
+  }, [info, workoutNotification]);
+  return null;
 }
 
 function ActiveWorkoutPill({ workout }: { workout: Workout }) {

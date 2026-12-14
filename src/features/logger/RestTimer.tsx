@@ -12,6 +12,7 @@ import {
   vibrate,
   VIBRATE_REST_DONE,
 } from '../../lib/alerts';
+import { speak } from '../../lib/voice';
 
 /** Si la app estuvo congelada y la alerta llega con más retraso que esto, no suena. */
 const MAX_LATE_MS = 15_000;
@@ -49,6 +50,10 @@ export function RestTimerEngine() {
       if (document.visibilityState === 'visible') {
         if (cfg.restSound) beep();
         if (cfg.restVibrate) vibrate(VIBRATE_REST_DONE);
+        if (cfg.voiceCoach) {
+          const next = st.next;
+          setTimeout(() => speak(next ? `Descanso terminado. Siguiente: ${next}` : 'Descanso terminado'), cfg.restSound ? 900 : 0);
+        }
       } else if (cfg.restNotify) {
         void showRestNotification();
       } else if (cfg.restVibrate) {
@@ -57,12 +62,22 @@ export function RestTimerEngine() {
     };
 
     const timeout = setTimeout(fire, Math.max(0, endsAt - Date.now()));
+    // Voz: aviso a falta de 10 s (solo en descansos largos y con la app a la vista).
+    const warnAt = endsAt - 10_000 - Date.now();
+    const warn =
+      settingsRef.current.voiceCoach && useRestTimer.getState().totalSec > 25 && warnAt > 0
+        ? setTimeout(() => {
+            const st = useRestTimer.getState();
+            if (st.endsAt === endsAt && !st.doneAt && document.visibilityState === 'visible') speak('Diez segundos');
+          }, warnAt)
+        : undefined;
     const onVisibility = () => {
       if (document.visibilityState === 'visible' && Date.now() >= endsAt) fire();
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       clearTimeout(timeout);
+      clearTimeout(warn);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [endsAt, doneAt]);
