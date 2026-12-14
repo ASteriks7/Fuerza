@@ -2,10 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDown, ArrowUp, CircleHelp, Disc3, Link2, Link2Off, Minus, MoreVertical, Plus, Timer, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { useSettings } from '../../db/settings';
-import { suggestNext } from '../../domain/progression';
+import { RULE_LABELS, suggestByRule } from '../../domain/progressionRules';
+import { ProgressionSheet } from '../exercises/ProgressionSheet';
 import { PlateCalculator } from '../plates/PlateCalculator';
 import type { Exercise, SetType, WorkoutSet } from '../../db/types';
-import { addSet, deleteSet, getPreviousSets, moveExercise, removeExercise, toggleSupersetWithNext, updateSet } from '../../db/workouts';
+import { addSet, deleteSet, getPreviousSets, getRecentSessions, moveExercise, removeExercise, toggleSupersetWithNext, updateSet } from '../../db/workouts';
 import { restAfter } from '../../domain/rest';
 import { Stopwatch } from './Stopwatch';
 import { RPE_VALUES, rirFromRpe, roundE1RM } from '../../domain/e1rm';
@@ -41,6 +42,7 @@ type Sheet =
   | { kind: 'plates' }
   | { kind: 'guide' }
   | { kind: 'stopwatch' }
+  | { kind: 'progression' }
   | null;
 
 export function ExerciseCard({
@@ -57,6 +59,7 @@ export function ExerciseCard({
   onSupersetNext,
 }: Props) {
   const prevSets = useLiveQuery(() => getPreviousSets(exercise.id, workoutId), [exercise.id, workoutId]) ?? [];
+  const sessions = useLiveQuery(() => getRecentSessions(exercise.id, workoutId), [exercise.id, workoutId]) ?? [];
   const [sheet, setSheet] = useState<Sheet>(null);
   const isBarbell = exercise.equipment === 'barbell';
   // Peso para la calculadora: la siguiente serie pendiente (o su valor de la sesión anterior).
@@ -89,23 +92,35 @@ export function ExerciseCard({
   const firstMain = sets.find((s) => s.type === 'working' || s.type === 'top' || s.type === 'failure');
   const suggestion = useMemo(
     () =>
-      suggestNext(prevSets, {
+      suggestByRule(exercise.progression, {
+        sessions,
         increment: loadIncrement,
         plannedReps: firstMain?.reps,
         targetRpe: firstMain?.target?.kind === 'rpe' ? firstMain.target.rpe : undefined,
         bigLift: exercise.sbdSlot === 'S' || exercise.sbdSlot === 'D',
         unit,
       }),
-    [prevSets, loadIncrement, firstMain?.reps, firstMain?.target, exercise.sbdSlot, unit],
+    [sessions, exercise.progression, loadIncrement, firstMain?.reps, firstMain?.target, exercise.sbdSlot, unit],
   );
   const bodyweight = suggestion?.weight === 0;
+  const mainAll = sets.filter((s) => s.type === 'working' || s.type === 'top' || s.type === 'failure');
+  const setsOk = suggestion?.sets == null || mainAll.length === suggestion.sets;
   const alreadyApplied =
     !!suggestion &&
+    setsOk &&
     mainPending.every((s) => (bodyweight ? s.reps === suggestion.reps : s.weight === suggestion.weight && s.reps === suggestion.reps));
   const showSuggestion = !deload && !!suggestion && mainPending.length > 0;
-  const applySuggestion = () => {
+  const applySuggestion = async () => {
     if (!suggestion) return;
-    for (const s of mainPending) void updateSet(s.id, bodyweight ? { reps: suggestion.reps } : { weight: suggestion.weight, reps: suggestion.reps });
+    const values = bodyweight ? { reps: suggestion.reps } : { weight: suggestion.weight, reps: suggestion.reps };
+    for (const s of mainPending) await updateSet(s.id, values);
+    // Progresión por volumen: ajusta el número de series principales.
+    if (suggestion.sets != null) {
+      let diff = suggestion.sets - mainAll.length;
+      for (; diff > 0; diff--) await addSet(workoutId, exercise.id);
+      const removable = [...mainPending].reverse();
+      for (; diff < 0 && removable.length; diff++) await deleteSet(removable.shift()!.id);
+    }
   };
 
   const labels = setLabels(sets.map((s) => s.type));
@@ -193,12 +208,15 @@ export function ExerciseCard({
                 </span>
               )}
             </p>
-            <p className="text-xs leading-snug text-muted">{suggestion.reason}</p>
+            <p className="text-xs leading-snug text-muted">
+              {suggestion.sets != null && <b className="text-fg">{suggestion.sets} series · </b>}
+              {suggestion.reason}
+            </p>
           </div>
           {alreadyApplied ? (
             <span className="shrink-0 text-xs font-semibold text-muted">Aplicado</span>
           ) : (
-            <button onClick={applySuggestion} className="h-9 shrink-0 rounded-lg bg-accent px-3 text-sm font-bold text-accent-fg">
+            <button onClick={() => void applySuggestion()} className="h-9 shrink-0 rounded-lg bg-accent px-3 text-sm font-bold text-accent-fg">
               Aplicar
             </button>
           )}
@@ -305,6 +323,9 @@ export function ExerciseCard({
           >
             <ArrowDown size={20} /> Mover abajo
           </button>
+          <button onClick={() => setSheet({ kind: 'progression' })} className="btn btn-ghost justify-start">
+            <TrendingUp size={20} /> Progresión: {RULE_LABELS[exercise.progression?.kind ?? 'auto'].label}
+          </button>
           <button
             disabled={isLast}
             onClick={() => {
@@ -327,6 +348,8 @@ export function ExerciseCard({
           </button>
         </div>
       </BottomSheet>
+
+      <ProgressionSheet open={sheet?.kind === 'progression'} onClose={close} exercise={exercise} />
 
       <Stopwatch
         open={sheet?.kind === 'stopwatch'}

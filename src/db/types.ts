@@ -42,6 +42,35 @@ export interface MuscleMap {
 
 export type SbdSlot = 'S' | 'B' | 'D';
 
+/**
+ * Regla de progresión de un ejercicio.
+ * - auto: la sugerencia general (RPE, reps completadas, básicos de pierna suben doble).
+ * - linear: mismas reps; si completas todo sube el peso.
+ * - double: rango de reps (p. ej. 8-12): sube reps hasta el tope y luego el peso.
+ * - volume: suma series hasta un máximo y luego sube el peso.
+ * - amrap: la última serie a máximas reps decide (≥ tope sube, < mínimo baja).
+ * - manual: sin sugerencias.
+ */
+export type ProgressionKind = 'auto' | 'linear' | 'double' | 'volume' | 'amrap' | 'manual';
+
+export interface ProgressionRule {
+  kind: ProgressionKind;
+  /** Reps mínimas y máximas del rango (double, volume, amrap). */
+  low?: number;
+  high?: number;
+  /** Series base y máximo (volume). */
+  sets?: number;
+  maxSets?: number;
+  /** Subida de peso propia (kg); si no, la de Ajustes. */
+  increment?: number;
+  /** Sesiones seguidas sin cumplir antes de descargar. */
+  fails?: number;
+  /** Descarga (% del peso) tras esos fallos. */
+  deloadPct?: number;
+  /** Tope de RPE: por encima no se sube aunque se completen las reps. */
+  maxRpe?: number;
+}
+
 export interface Exercise {
   id: number;
   name: string;
@@ -60,6 +89,8 @@ export interface Exercise {
   videoUrl?: string;
   /** reps (por defecto), segundos (planchas, isométricos) o metros (paseos). */
   measure?: Measure;
+  /** Regla de progresión (por defecto, automática). */
+  progression?: ProgressionRule;
   isCustom: boolean;
   /** 0 | 1 para poder indexarlo (IndexedDB no indexa booleanos). */
   archived: 0 | 1;
