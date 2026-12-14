@@ -22,6 +22,8 @@ import { ExercisePicker } from '../exercises/ExercisePicker';
 import { MuscleProgressCard, VolumeTotalsCard } from './VolumeTab';
 import { AchievementsCard, GoalsCard } from './GoalsTab';
 import { BodyTab } from './BodyTab';
+import { BodyMapCard } from './BodyMap';
+import { HeatmapCard, MonthRecapCard } from './RecapCards';
 import { dots, dotsLevel, ratio, weightAt, wilks } from '../../domain/body';
 import { saveSetting, useSettings } from '../../db/settings';
 import { RM_REPS } from '../../domain/records';
@@ -109,6 +111,7 @@ export function ProgressPage() {
         <BodyTab />
       ) : tab === 'logros' ? (
         <>
+          <MonthRecapCard workouts={workouts} sets={sets} exercises={exercises} />
           <GoalsCard sets={sets} exercises={exercises} />
           <AchievementsCard sets={sets} exercises={exercises} workouts={workouts} />
         </>
@@ -123,9 +126,11 @@ export function ProgressPage() {
         </>
       ) : (
         <>
+          <BodyMapCard sets={sets} exercises={exercises} />
           <VolumeTotalsCard sets={sets} />
           <TonnageCard sets={sets} />
           <MuscleProgressCard sets={sets} exercises={exercises} />
+          <HeatmapCard sets={sets} />
         </>
       )}
       {tab === 'fuerza' && <TrainingCalendar workouts={workouts} />}

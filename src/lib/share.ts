@@ -70,3 +70,33 @@ export function slug(s: string): string {
       .slice(0, 40) || 'rutina'
   );
 }
+
+/** Comparte una imagen PNG (data URL). En la APK la escribe en caché y abre “Compartir”. */
+export async function shareImage(filename: string, dataUrl: string, title?: string): Promise<void> {
+  const base64 = dataUrl.split(',')[1] ?? '';
+  if (isNativeApp) {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem');
+    const { Share } = await import('@capacitor/share');
+    const { uri } = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache });
+    try {
+      await Share.share({ title, files: [uri] });
+    } catch {
+      /* cancelado */
+    }
+    return;
+  }
+  const blob = await (await fetch(dataUrl)).blob();
+  const file = new File([blob], filename, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      return;
+    } catch (e) {
+      if ((e as DOMException).name === 'AbortError') return;
+    }
+  }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename;
+  a.click();
+}
