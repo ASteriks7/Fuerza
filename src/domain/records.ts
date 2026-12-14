@@ -5,9 +5,11 @@ import { isWorkSet } from './analytics';
 
 export type PrHit =
   | { kind: 'e1rm'; value: number; previous: number }
-  | { kind: 'rm'; reps: 1 | 3 | 5; value: number; previous: number };
+  | { kind: 'rm'; reps: RmReps; value: number; previous: number };
 
-const RM_REPS = [1, 3, 5] as const;
+/** Rangos de repeticiones con récord propio. */
+export const RM_REPS = [1, 2, 3, 5, 8, 10] as const;
+export type RmReps = (typeof RM_REPS)[number];
 
 /**
  * Compara una serie completada con las anteriores del mismo ejercicio (`prior`, sin incluirla).

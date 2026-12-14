@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Exercise, Goal, Routine, SettingRow, Workout, WorkoutSet } from './types';
+import type { BodyLog, Exercise, Goal, ProgressPhoto, Routine, SettingRow, Workout, WorkoutSet } from './types';
 import { SEED_EXERCISES, syncSeedExercises } from './seed';
 
 export class FuerzaDB extends Dexie {
@@ -9,6 +9,8 @@ export class FuerzaDB extends Dexie {
   sets!: EntityTable<WorkoutSet, 'id'>;
   settings!: EntityTable<SettingRow, 'key'>;
   goals!: EntityTable<Goal, 'id'>;
+  bodyLogs!: EntityTable<BodyLog, 'id'>;
+  photos!: EntityTable<ProgressPhoto, 'id'>;
 
   constructor(name = 'fuerza') {
     super(name);
@@ -35,6 +37,9 @@ export class FuerzaDB extends Dexie {
     this.version(4)
       .stores({})
       .upgrade((tx) => syncSeedExercises(tx.table('exercises')));
+
+    // v5: registro corporal (peso, medidas) y fotos de progreso.
+    this.version(5).stores({ bodyLogs: '++id, &date', photos: '++id, date' });
 
     this.on('populate', (tx) => {
       tx.table('exercises').bulkAdd(SEED_EXERCISES);

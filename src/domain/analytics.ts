@@ -35,7 +35,7 @@ export interface RepPR {
  * Récords por repeticiones: para cada n, el mayor peso movido en una serie de al
  * menos n reps (un 5RM también cuenta como 3RM si es más pesado). Ante empate, el más antiguo.
  */
-export function repPRs(sets: WorkoutSet[], targets: number[] = [1, 3, 5]): Record<number, RepPR | undefined> {
+export function repPRs(sets: WorkoutSet[], targets: number[] = [1, 2, 3, 5, 8, 10]): Record<number, RepPR | undefined> {
   const out: Record<number, RepPR | undefined> = {};
   for (const n of targets) {
     let best: RepPR | undefined;

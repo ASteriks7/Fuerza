@@ -171,7 +171,7 @@ export function SettingsPage() {
   );
 }
 
-type SecKey = { [K in keyof AppSettings]: AppSettings[K] extends number ? K : never }[keyof AppSettings];
+type SecKey = { [K in keyof AppSettings]-?: AppSettings[K] extends number ? K : never }[keyof AppSettings];
 
 function Stepper({ label, k, value }: { label: string; k: SecKey; value: number }) {
   const set = (v: number) => saveSetting(k, Math.min(900, Math.max(15, v)));

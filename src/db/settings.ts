@@ -16,6 +16,8 @@ export interface AppSettings {
   availablePlates: number[];
   /** Redondeo de cargas calculadas por % (kg). */
   loadIncrement: number;
+  /** Sexo para DOTS/Wilks (opcional). */
+  sex?: 'm' | 'f';
 }
 
 export const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   keepScreenOn: true,
   availablePlates: ALL_PLATES,
   loadIncrement: 2.5,
+  sex: undefined,
 };
 
 export async function getSettings(): Promise<AppSettings> {

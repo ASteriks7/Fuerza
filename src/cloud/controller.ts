@@ -16,7 +16,8 @@ const UPLOAD_DELAY_MS = 30_000;
 
 const local: LocalData = {
   async exportJson() {
-    const b = await exportBackup();
+    // Las fotos se quedan en el dispositivo (pesan demasiado para la nube).
+    const b = await exportBackup({ photos: false });
     return { json: JSON.stringify(b), workouts: b.tables.workouts.length };
   },
   async importJson(json) {
