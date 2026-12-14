@@ -43,5 +43,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     setupFiles: ['fake-indexeddb/auto'],
+    // El servidor MCP (mcp/) tiene sus propias pruebas con node:test.
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 });

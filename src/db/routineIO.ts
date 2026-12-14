@@ -1,3 +1,4 @@
+import { normalizePlanned } from '../domain/supersets';
 import { db } from './schema';
 import { newId } from './routines';
 import type { Exercise, Routine, RoutineDay } from './types';
@@ -35,7 +36,7 @@ export async function saveDraft(draft: RoutineDraft): Promise<number> {
           ...(de.superset ? { superset: de.superset } : {}),
         });
       }
-      days.push({ id: newId(), name: d.name, exercises });
+      days.push({ id: newId(), name: d.name, exercises: normalizePlanned(exercises) });
     }
     return db.routines.add({
       name: draft.name.trim() || 'Rutina importada',

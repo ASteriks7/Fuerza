@@ -30,7 +30,7 @@ export async function showWorkoutNotification(title: string, body: string): Prom
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
     await ensureChannel();
     await LocalNotifications.schedule({
-      notifications: [{ id: ID, title, body, channelId: CHANNEL, ongoing: true, autoCancel: false }],
+      notifications: [{ id: ID, title, body, channelId: CHANNEL, ongoing: true, autoCancel: false, smallIcon: 'ic_stat_rest' }],
     });
     last = key;
   } catch {

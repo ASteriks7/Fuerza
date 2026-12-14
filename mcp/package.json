@@ -1,0 +1,18 @@
+{
+  "name": "fuerza-mcp",
+  "version": "1.0.0",
+  "description": "Servidor MCP de solo lectura para consultar tu historial de Fuerza desde una app de IA (Claude Desktop, etc.).",
+  "type": "module",
+  "bin": { "fuerza-mcp": "server.mjs" },
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.0.0"
+  },
+  "license": "MIT"
+}

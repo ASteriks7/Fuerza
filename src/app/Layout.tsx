@@ -12,6 +12,8 @@ import { db } from '../db/schema';
 import { useSettings } from '../db/settings';
 import { tonnage } from '../domain/volume';
 import { clearWorkoutNotification, showWorkoutNotification } from '../lib/workoutNotification';
+import { updateWidget, widgetText } from '../lib/widget';
+import { isNativeApp } from '../lib/alerts';
 
 const NAV = [
   { to: '/', label: 'Entrenar', icon: Dumbbell },
@@ -61,8 +63,26 @@ export function Layout() {
       <div className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-bg" />
       <RestTimerEngine />
       <WorkoutNotifier />
+      <WidgetUpdater />
     </div>
   );
+}
+
+/** APK: actualiza el widget de inicio al abrir la app y al terminar entrenamientos. */
+function WidgetUpdater() {
+  const doneCount = useLiveQuery(() => db.workouts.where('status').equals('done').count(), []);
+  useEffect(() => {
+    if (!isNativeApp || doneCount === undefined) return;
+    void (async () => {
+      const [workouts, sets, exercises] = await Promise.all([
+        db.workouts.where('status').equals('done').toArray(),
+        db.sets.where('completedAt').above(Date.now() - 130 * 86_400_000).toArray(),
+        db.exercises.toArray(),
+      ]);
+      await updateWidget(widgetText(workouts, sets, exercises));
+    })();
+  }, [doneCount]);
+  return null;
 }
 
 /** APK: mantiene la notificación fija del entrenamiento en curso (series y volumen). */

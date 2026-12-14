@@ -413,6 +413,11 @@ export function parseExerciseLine(full: string): Omit<DraftExercise, 'exerciseId
     name = name.slice(0, lead.index).trim();
   }
   name = name.replace(/[\s:;,\-–—]+$/, '').trim();
+  // Superserie: "superserie", "superset" o "SS", opcionalmente con letra ("superserie B").
+  const ssRe = /\b(?:superserie|super ?set|ss)(?:\s+([a-e])\b)?(?:\s*\d)?/i;
+  const ss = line.match(ssRe);
+  const superset = ss ? `_ss${(ss[1] ?? '').toLowerCase()}` : undefined;
+  if (ss) name = name.replace(/^(?:superserie|super ?set|ss)\s*(?:[a-e]\d?)?\s*[:\-–·.]?\s*/i, '').replace(ssRe, '').trim();
 
   const restMatch = line.match(REST_RE);
   const restSec = restMatch ? parseRest(restMatch[1]) : undefined;
@@ -425,7 +430,7 @@ export function parseExerciseLine(full: string): Omit<DraftExercise, 'exerciseId
     const target = parseLoad(segment) ?? (i === 0 ? leadingLoad : undefined);
     sets.push(...expandSets(Number(m[1]), Number(m[2]), target, parseSetType(segment)));
   });
-  return { rawName: name, sets, restSec, notes };
+  return { rawName: name, sets, restSec, notes, ...(superset && { superset }) };
 }
 
 /** Convierte texto pegado (WhatsApp, PDF, web, celdas de Excel…) en un borrador de rutina. */

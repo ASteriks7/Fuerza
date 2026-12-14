@@ -4,4 +4,5 @@
     <string name="title_activity_main">Fuerza</string>
     <string name="package_name">io.github.asteriks7.fuerza</string>
     <string name="custom_url_scheme">io.github.asteriks7.fuerza</string>
+    <string name="widget_description">Tu semana de entrenamiento, el último entrenamiento y tu total</string>
 </resources>
