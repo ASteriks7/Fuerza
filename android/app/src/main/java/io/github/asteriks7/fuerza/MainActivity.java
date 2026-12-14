@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         // Plugins propios de la app (antes de crear el puente).
         registerPlugin(FolderPlugin.class);
         registerPlugin(SpeechPlugin.class);
+        registerPlugin(WidgetPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

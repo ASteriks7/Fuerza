@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { AiPromptSheet } from './AiPromptSheet';
 import { Link, useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertTriangle, ChevronLeft, FileSpreadsheet, FileUp, LibraryBig, Replace, Sparkles, Type } from 'lucide-react';
+import { AlertTriangle, Bot, ChevronLeft, FileSpreadsheet, FileUp, LibraryBig, Replace, Sparkles, Type } from 'lucide-react';
 import { db } from '../../db/schema';
 import { saveDraft } from '../../db/routineIO';
 import type { Exercise } from '../../db/types';
@@ -34,6 +35,7 @@ Power clean 5x3 @70%
 Box jump 3x5`;
 
 export function ImportRoutinePage() {
+  const [aiOpen, setAiOpen] = useState(false);
   const navigate = useNavigate();
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
   const [tab, setTab] = useState<Tab>('templates');
@@ -112,6 +114,7 @@ export function ImportRoutinePage() {
         <ChevronLeft size={22} /> Rutinas
       </Link>
       <h1 className="text-3xl font-black">Importar rutina</h1>
+      <AiPromptSheet open={aiOpen} onClose={() => setAiOpen(false)} onDone={() => setTab('text')} />
 
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
         {(
@@ -158,6 +161,9 @@ export function ImportRoutinePage() {
 
       {tab === 'text' && (
         <section className="flex flex-col gap-3">
+          <button onClick={() => setAiOpen(true)} className="btn btn-ghost justify-start text-accent">
+            <Bot size={20} /> Pedir una rutina a una IA (Claude, ChatGPT…)
+          </button>
           <p className="text-sm text-muted">
             Pega la rutina desde WhatsApp, un PDF, una web o celdas copiadas de Excel. Una línea por ejercicio con{' '}
             <b className="text-fg">series×reps</b> y, si quieres, la carga: <b className="text-fg">80%</b>,{' '}

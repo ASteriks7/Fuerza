@@ -56,3 +56,13 @@ describe('series por tiempo y distancia', () => {
     expect(detectPRs(s(55, 0, 5), prior)).toEqual([]);
   });
 });
+
+describe('superseries al importar texto', () => {
+  it('marca las líneas con “superserie” y quita la palabra del nombre', async () => {
+    const { parseExerciseLine } = await import('./routineImport');
+    expect(parseExerciseLine('Press banca 3x8 @8 superserie')).toMatchObject({ rawName: 'Press banca', superset: '_ss' });
+    expect(parseExerciseLine('Superserie B: Remo con barra 3x10')).toMatchObject({ rawName: 'Remo con barra', superset: '_ssb' });
+    expect(parseExerciseLine('Sentadilla 3x5')?.superset).toBeUndefined();
+    expect(normalizePlanned([pe(1, '_ss'), pe(2, '_ss'), pe(3)]).map((x) => x.superset)).toEqual(['A', 'A', undefined]);
+  });
+});
