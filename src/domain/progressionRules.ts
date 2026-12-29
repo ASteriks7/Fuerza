@@ -10,6 +10,10 @@ export const RULE_LABELS: Record<ProgressionKind, { label: string; hint: string 
   double: { label: 'Doble progresión', hint: 'Rango de reps (p. ej. 8-12): suma reps hasta el tope en todas las series y entonces sube el peso.' },
   volume: { label: 'Por volumen', hint: 'Suma una serie cada vez que completas el tope de reps; al llegar al máximo de series, sube el peso y vuelve a las series base.' },
   amrap: { label: 'AMRAP', hint: 'La última serie va a máximas reps: si llega al tope sube el peso, si no llega al mínimo baja.' },
+  bilbo: {
+    label: 'Bilbo',
+    hint: 'Una sola serie a máximas reps, empezando cerca del 50 % de tu 1RM. Sube el peso cada sesión mientras llegues al mínimo de reps (15); cuando no llegues, empieza un ciclo nuevo un poco más pesado que el anterior.',
+  },
   manual: { label: 'Manual', hint: 'Sin sugerencias de carga para este ejercicio.' },
 };
 
@@ -27,6 +31,9 @@ export interface RuleSuggestion extends Suggestion {
   sets?: number;
   rule: ProgressionKind;
 }
+
+/** Mínimo de reps del método Bilbo para seguir subiendo. */
+export const BILBO_MIN_REPS = 15;
 
 interface Ctx {
   /** Últimas sesiones del ejercicio, la más reciente primero (sin descargas). */
@@ -130,6 +137,30 @@ export function suggestByRule(rule: ProgressionRule | undefined, ctx: Ctx): Rule
       }
       if (n < maxSets) return same(high, `Completaste ${n}×${high}: suma una serie (${n + 1} de ${maxSets}).`, n + 1);
       return up(high, `Llegaste a ${maxSets}×${high}: sube ${fmt(inc)} kg y vuelve a ${base} series.`, base);
+    }
+    case 'bilbo': {
+      // Una sola serie: la de más reps de la sesión al peso más alto.
+      const set = main.reduce((b, s) => (s.reps! > b.reps! ? s : b));
+      const r = set.reps!;
+      const min = rule?.low ?? BILBO_MIN_REPS;
+      if (r >= min) return up(min, `Bilbo: ${r} reps (≥ ${min}). Sube ${fmt(inc)} kg y vuelve a hacer una serie a máximas reps.`, 1);
+      // Bajó del mínimo: ciclo nuevo desde el peso con que empezó el ciclo actual + 2 subidas.
+      let start = top;
+      for (const s of ctx.sessions.slice(1)) {
+        const w = mainSets(s)[0]?.weight;
+        if (w == null || w > start) break;
+        start = w;
+      }
+      const weight = roundToIncrement(start + 2 * inc, inc);
+      return {
+        weight,
+        reps: min,
+        delta: weight - top,
+        kind: weight < top ? 'down' : 'same',
+        reason: `Bilbo: ${r} reps (< ${min}). Ciclo nuevo desde ${fmt(weight)} kg (inicio anterior ${fmt(start)} kg + ${fmt(2 * inc)} kg).`,
+        sets: 1,
+        rule: kind,
+      };
     }
     case 'amrap': {
       const amrap = main.at(-1)!;

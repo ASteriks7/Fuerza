@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, CircleHelp, Link2, Link2Off, Minus, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Link2, Link2Off, Minus, MoreVertical, Pencil, Plus, Replace, StickyNote, Trash2, X } from 'lucide-react';
+import { NoteSheet } from '../../components/ui/NoteSheet';
+import { ExercisePicker } from '../exercises/ExercisePicker';
+import { ExerciseForm } from '../exercises/ExerciseForm';
 import { db } from '../../db/schema';
 import type { Exercise, LoadTarget, PlannedExercise, PlannedSet, SetType } from '../../db/types';
 import { getReference1RM } from '../../db/routines';
@@ -24,6 +27,10 @@ interface Props {
   /** Une o separa este ejercicio del siguiente en una superserie. */
   onToggleSuperset: () => void;
   linkedWithNext: boolean;
+  /** Cambia el ejercicio por otro (conserva series, nota y descanso). */
+  onReplace: (exerciseId: number) => void;
+  /** Ejercicios que ya están en el día (no se pueden elegir al reemplazar). */
+  usedIds: number[];
 }
 
 type Kind = LoadTarget['kind'] | 'none';
@@ -32,7 +39,10 @@ const KIND_LABEL: Record<Kind, string> = { none: '—', pct1rm: '%1RM', rpe: 'RP
 
 const ROW = 'grid grid-cols-[2rem_3.25rem_3.75rem_minmax(0,1fr)_2.25rem] items-center gap-1';
 
-export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, onMove, onRemove, onToggleSuperset, linkedWithNext }: Props) {
+export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, onMove, onRemove, onToggleSuperset, linkedWithNext, onReplace, usedIds }: Props) {
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const unitLabel = exercise?.measure === 'time' ? 'Seg' : exercise?.measure === 'distance' ? 'Metros' : 'Reps';
   const { loadIncrement, restWorkingSec } = useSettings();
   const ref = useLiveQuery(() => getReference1RM(pe.exerciseId), [pe.exerciseId]);
@@ -103,6 +113,7 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
               ? `1RM ref.: ${fmtNum(roundE1RM(ref.value))} kg (${ref.source === 'manual' ? 'manual' : 'e1RM'})`
               : 'Sin 1RM de referencia · fijar'}
           </button>
+
         </div>
         {exercise && (
           <button onClick={() => setGuide(true)} className="grid size-11 shrink-0 place-items-center text-muted" aria-label="Cómo se hace">
@@ -113,6 +124,16 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
           <MoreVertical size={22} />
         </button>
       </header>
+      {pe.notes && (
+        <button
+          onClick={() => setNoteOpen(true)}
+          className="mx-1 my-2 flex w-[calc(100%-0.5rem)] items-start gap-2 rounded-lg bg-surface-2 px-3 py-2 text-left text-sm text-fg"
+          aria-label="Editar nota del ejercicio"
+        >
+          <StickyNote size={16} className="mt-0.5 shrink-0 text-accent" />
+          <span className="whitespace-pre-wrap">{pe.notes}</span>
+        </button>
+      )}
 
       <div className={`${ROW} px-1 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase`}>
         <span className="text-center">Serie</span>
@@ -198,6 +219,17 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
           <button disabled={isLast} onClick={() => { onMove(1); setMenu(false); }} className="btn btn-ghost justify-start">
             <ArrowDown size={20} /> Mover abajo
           </button>
+          <button onClick={() => { setMenu(false); setNoteOpen(true); }} className="btn btn-ghost justify-start">
+            <StickyNote size={20} /> {pe.notes ? 'Editar nota' : 'Agregar nota'}
+          </button>
+          <button onClick={() => { setMenu(false); setReplaceOpen(true); }} className="btn btn-ghost justify-start">
+            <Replace size={20} /> Reemplazar ejercicio
+          </button>
+          {exercise && (
+            <button onClick={() => { setMenu(false); setEditOpen(true); }} className="btn btn-ghost justify-start">
+              <Pencil size={20} /> Editar ejercicio
+            </button>
+          )}
           <button disabled={isLast} onClick={() => { onToggleSuperset(); setMenu(false); }} className="btn btn-ghost justify-start">
             {linkedWithNext ? <Link2Off size={20} /> : <Link2 size={20} />}
             {linkedWithNext ? 'Separar de la superserie' : 'Superserie con el siguiente'}
@@ -212,6 +244,26 @@ export function PlannedExerciseCard({ pe, exercise, isFirst, isLast, onChange, o
           </button>
         </div>
       </BottomSheet>
+
+      <NoteSheet
+        open={noteOpen}
+        onClose={() => setNoteOpen(false)}
+        title={`Nota · ${exercise?.name ?? 'Ejercicio'}`}
+        initial={pe.notes}
+        placeholder="Ej.: tempo 3-1-1, agarre neutro, sin rebotar en el pecho…"
+        onSave={(notes) => onChange({ ...pe, notes })}
+      />
+      <ExercisePicker
+        open={replaceOpen}
+        onClose={() => setReplaceOpen(false)}
+        disabledIds={usedIds}
+        title={`Reemplazar ${exercise?.name ?? 'ejercicio'} por…`}
+        onSelect={(id) => {
+          onReplace(id);
+          setReplaceOpen(false);
+        }}
+      />
+      {exercise && <ExerciseForm open={editOpen} exercise={exercise} onClose={() => setEditOpen(false)} />}
 
       <BottomSheet open={oneRmSheet} onClose={() => setOneRmSheet(false)} title="1RM de referencia">
         <div className="flex flex-col gap-3 pb-2">

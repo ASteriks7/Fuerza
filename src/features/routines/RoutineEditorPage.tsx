@@ -158,6 +158,14 @@ export function RoutineEditorPage() {
             })
           }
           linkedWithNext={!!pe.superset && day.exercises[i + 1]?.superset === pe.superset}
+          usedIds={day.exercises.map((e) => e.exerciseId)}
+          onReplace={(id) =>
+            update((r) => {
+              const list = r.days[idx].exercises;
+              if (list.some((e) => e.exerciseId === id)) return;
+              list[i] = { ...list[i], exerciseId: id };
+            })
+          }
           onToggleSuperset={() => update((r) => void (r.days[idx].exercises = togglePlannedSuperset(r.days[idx].exercises, i)))}
         />
       ))}

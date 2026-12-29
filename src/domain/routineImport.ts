@@ -355,6 +355,7 @@ export function parseSetType(text: string): SetType {
   if (/\b(drop ?sets?|dropset|descendentes?|strip ?sets?)\b/.test(t)) return 'drop';
   if (/\b(rest ?pause|restpause|myo ?reps?)\b/.test(t)) return 'restpause';
   if (/\b(cluster|clusters)\b/.test(t)) return 'cluster';
+  if (/\bbilbo\b/.test(t)) return 'bilbo';
   if (/\b(top|tope|pesada|heavy single)\b/.test(t)) return 'top';
   if (/\b(back ?off|bajada|descarga)\b/.test(t)) return 'backoff';
   if (/\b(calentamiento|calent|warm ?up|aproximacion)\b/.test(t)) return 'warmup';

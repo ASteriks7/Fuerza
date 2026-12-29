@@ -45,7 +45,7 @@ export function historyCsv(workouts: Workout[], sets: WorkoutSet[], exercises: M
           s.unit === 'm' ? String(s.reps ?? '') : '',
           dec(s.rpe),
           s.e1rm ? dec(roundE1RM(s.e1rm)) : '',
-          i === 0 && w.notes ? w.notes : '',
+          i === 0 ? [exId === w.exerciseOrder[0] ? w.notes : undefined, w.exerciseNotes?.[exId]].filter(Boolean).join(' · ') : '',
         ];
         lines.push(row.map(csvCell).join(';'));
       });
@@ -116,6 +116,8 @@ export function workoutMarkdown(
     const unit = list[0].unit;
     const group = w.supersets?.[exId];
     body.push(`## ${ex?.name ?? 'Ejercicio'}${group ? ` · superserie ${group}` : ''}`, '');
+    const note = w.exerciseNotes?.[exId];
+    if (note) body.push(`> ${note.replace(/\n/g, '\n> ')}`, '');
     const col = unit === 's' ? 'Tiempo' : unit === 'm' ? 'Distancia' : 'Reps';
     body.push(`| # | Tipo | Kg | ${col} | RPE |${unit ? '' : ' e1RM |'}`, `|---|---|---|---|---|${unit ? '' : '---|'}`);
     list.forEach((s, i) => {

@@ -49,9 +49,10 @@ export type SbdSlot = 'S' | 'B' | 'D';
  * - double: rango de reps (p. ej. 8-12): sube reps hasta el tope y luego el peso.
  * - volume: suma series hasta un máximo y luego sube el peso.
  * - amrap: la última serie a máximas reps decide (≥ tope sube, < mínimo baja).
+ * - bilbo: una sola serie a máximas reps (~50 % del 1RM); sube cada sesión mientras llegues al mínimo (15).
  * - manual: sin sugerencias.
  */
-export type ProgressionKind = 'auto' | 'linear' | 'double' | 'volume' | 'amrap' | 'manual';
+export type ProgressionKind = 'auto' | 'linear' | 'double' | 'volume' | 'amrap' | 'bilbo' | 'manual';
 
 export interface ProgressionRule {
   kind: ProgressionKind;
@@ -96,7 +97,7 @@ export interface Exercise {
   archived: 0 | 1;
 }
 
-export type SetType = 'warmup' | 'working' | 'top' | 'backoff' | 'failure' | 'drop' | 'restpause' | 'cluster';
+export type SetType = 'warmup' | 'working' | 'top' | 'backoff' | 'failure' | 'drop' | 'restpause' | 'cluster' | 'bilbo';
 
 /** Qué se registra en la columna de repeticiones: reps, segundos o metros. */
 export type Measure = 'reps' | 'time' | 'distance';
@@ -165,6 +166,8 @@ export interface Workout {
   restByExercise?: Record<number, number>;
   /** Superseries de la sesión: ejercicio → letra del grupo. */
   supersets?: Record<number, string>;
+  /** Notas por ejercicio en esta sesión (vienen de la rutina y se pueden editar). */
+  exerciseNotes?: Record<number, string>;
   notes?: string;
   /** Entrenamiento de semana de descarga (no cuenta para la progresión de cargas). */
   deload?: boolean;

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { Exercise, ProgressionKind, ProgressionRule } from '../../db/types';
 import { db } from '../../db/schema';
-import { RULE_DEFAULTS, RULE_LABELS } from '../../domain/progressionRules';
+import { BILBO_MIN_REPS, RULE_DEFAULTS, RULE_LABELS } from '../../domain/progressionRules';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { NumInput } from '../../components/ui/NumInput';
 import { RPE_VALUES } from '../../domain/e1rm';
 import { fmtNum } from '../../lib/format';
 
-const KINDS: ProgressionKind[] = ['auto', 'linear', 'double', 'volume', 'amrap', 'manual'];
+const KINDS: ProgressionKind[] = ['auto', 'linear', 'double', 'volume', 'amrap', 'bilbo', 'manual'];
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -45,7 +45,8 @@ export function ProgressionSheet({ open, onClose, exercise }: { open: boolean; o
         clean.fails = rule.fails ?? RULE_DEFAULTS.fails;
         clean.deloadPct = rule.deloadPct ?? RULE_DEFAULTS.deloadPct;
       }
-      if (rule.maxRpe != null) clean.maxRpe = rule.maxRpe;
+      if (k === 'bilbo') clean.low = rule.low ?? BILBO_MIN_REPS;
+      if (rule.maxRpe != null && k !== 'bilbo') clean.maxRpe = rule.maxRpe;
     }
     if (k !== 'manual' && rule.increment != null && rule.increment > 0) clean.increment = rule.increment;
     await db.exercises.update(exercise.id, { progression: k === 'auto' && clean.increment == null ? undefined : clean });
@@ -100,6 +101,12 @@ export function ProgressionSheet({ open, onClose, exercise }: { open: boolean; o
                 </Field>
               </>
             )}
+            {k === 'bilbo' && (
+              <Field label="Reps mínimas para subir">
+                <NumInput integer value={rule.low ?? BILBO_MIN_REPS} onCommit={(v) => patch({ low: v })} ariaLabel="Reps mínimas para subir" />
+              </Field>
+            )}
+            {k !== 'bilbo' && (
             <div className="flex flex-col gap-1">
               <span className="text-sm font-semibold">Tope de RPE (no subir si se pasa)</span>
               <div className="flex flex-wrap gap-1">
@@ -113,6 +120,7 @@ export function ProgressionSheet({ open, onClose, exercise }: { open: boolean; o
                 ))}
               </div>
             </div>
+            )}
           </div>
         )}
 

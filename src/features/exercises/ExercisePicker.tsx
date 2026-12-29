@@ -8,14 +8,16 @@ interface Props {
   onClose: () => void;
   onSelect: (exerciseId: number) => void;
   disabledIds?: number[];
+  /** Título de la hoja (por defecto, “Agregar ejercicio”). */
+  title?: string;
 }
 
-export function ExercisePicker({ open, onClose, onSelect, disabledIds }: Props) {
+export function ExercisePicker({ open, onClose, onSelect, disabledIds, title = 'Agregar ejercicio' }: Props) {
   const [createName, setCreateName] = useState<string | null>(null);
 
   return (
     <>
-      <BottomSheet open={open && createName === null} onClose={onClose} title="Agregar ejercicio" full>
+      <BottomSheet open={open && createName === null} onClose={onClose} title={title} full>
         <ExerciseList onSelect={(e) => onSelect(e.id)} onCreate={setCreateName} disabledIds={disabledIds} />
       </BottomSheet>
       <ExerciseForm

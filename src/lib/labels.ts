@@ -70,9 +70,10 @@ export const SET_TYPES: Record<SetType, { label: string; short: string; color: s
   drop: { label: 'Drop set (bajando peso, sin descanso)', short: 'D', color: 'text-rose-300' },
   restpause: { label: 'Rest-pause (mini descanso)', short: 'RP', color: 'text-amber-300' },
   cluster: { label: 'Cluster (bloques con mini descanso)', short: 'CL', color: 'text-emerald-300' },
+  bilbo: { label: 'Bilbo (una serie a máximas reps)', short: 'Bi', color: 'text-sky-300' },
 };
 
-export const SET_TYPE_ORDER: SetType[] = ['warmup', 'working', 'top', 'backoff', 'failure', 'drop', 'restpause', 'cluster'];
+export const SET_TYPE_ORDER: SetType[] = ['warmup', 'working', 'top', 'backoff', 'failure', 'drop', 'restpause', 'cluster', 'bilbo'];
 
 /** Series que van seguidas de la anterior con descanso nulo (drop) o corto (rest-pause, cluster). */
 export const MINI_REST_TYPES: SetType[] = ['drop', 'restpause', 'cluster'];
