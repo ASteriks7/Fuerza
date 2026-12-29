@@ -7,7 +7,7 @@ import { MUSCLE_LABELS } from '../../lib/labels';
 import { fmtNum } from '../../lib/format';
 import { shareImage } from '../../lib/share';
 
-const HEAT = ['var(--color-surface-2)', '#3f4a1c', '#6f8a1f', '#9cc228', '#c6f432'];
+const HEAT = ['var(--color-surface-2)', '#4a0f18', '#7d1524', '#b31d31', '#e0283c'];
 const monthName = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' });
 const monthShort = new Intl.DateTimeFormat('es', { month: 'short' });
 const dayFmt = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -174,17 +174,24 @@ async function shareRecap(r: MonthRecap, nameOf: (id: number) => string) {
   c.height = H;
   const g = c.getContext('2d')!;
   const font = (w: number, px: number) => `${w} ${px}px Inter, system-ui, sans-serif`;
-  g.fillStyle = '#0b0b0d';
+  const gothic = (px: number) => `900 ${px}px Cinzel, "Times New Roman", serif`;
+  await document.fonts?.load(gothic(92)).catch(() => undefined);
+  g.fillStyle = '#070607';
   g.fillRect(0, 0, W, H);
-  g.fillStyle = '#c6f432';
+  const glow = g.createRadialGradient(W / 2, -120, 40, W / 2, -120, 900);
+  glow.addColorStop(0, 'rgba(224,40,60,0.35)');
+  glow.addColorStop(1, 'rgba(224,40,60,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e0283c';
   g.fillRect(0, 0, W, 16);
 
   const month = monthName.format(new Date(r.year, r.month, 1));
-  g.fillStyle = '#9b9ba6';
+  g.fillStyle = '#a2969a';
   g.font = font(700, 40);
   g.fillText('MI MES EN FUERZA', 80, 140);
-  g.fillStyle = '#f5f5f6';
-  g.font = font(900, 92);
+  g.fillStyle = '#eee8e4';
+  g.font = gothic(84);
   g.fillText(month.charAt(0).toUpperCase() + month.slice(1), 80, 245);
 
   const boxes: [string, string][] = [
@@ -196,14 +203,14 @@ async function shareRecap(r: MonthRecap, nameOf: (id: number) => string) {
   boxes.forEach(([label, value], i) => {
     const x = 80 + (i % 2) * 470;
     const y = 320 + Math.floor(i / 2) * 250;
-    g.fillStyle = '#16161a';
+    g.fillStyle = '#151113';
     g.beginPath();
     g.roundRect(x, y, 450, 220, 32);
     g.fill();
-    g.fillStyle = '#9b9ba6';
+    g.fillStyle = '#a2969a';
     g.font = font(600, 36);
     g.fillText(label, x + 36, y + 70);
-    g.fillStyle = '#f5f5f6';
+    g.fillStyle = '#eee8e4';
     g.font = font(900, 84);
     g.fillText(value, x + 36, y + 170);
   });
@@ -213,12 +220,12 @@ async function shareRecap(r: MonthRecap, nameOf: (id: number) => string) {
   for (const b of r.bestLifts) lines.push(`📈 ${nameOf(b.id)}: ${fmtNum(roundE1RM(b.e1rm))} kg e1RM`);
   if (r.topMuscle) lines.push(`🎯 ${MUSCLE_LABELS[r.topMuscle.muscle]}: ${fmtNum(r.topMuscle.sets)} series`);
   if (r.streakWeeks >= 2) lines.push(`🔗 ${r.streakWeeks} semanas seguidas`);
-  g.fillStyle = '#f5f5f6';
+  g.fillStyle = '#eee8e4';
   g.font = font(600, 46);
   lines.slice(0, 5).forEach((t, i) => g.fillText(t, 80, 900 + i * 70));
 
-  g.fillStyle = '#c6f432';
-  g.font = font(900, 44);
+  g.fillStyle = '#e0283c';
+  g.font = gothic(48);
   g.fillText('FUERZA', 80, H - 80);
   await shareImage(`fuerza-${r.year}-${String(r.month + 1).padStart(2, '0')}.png`, c.toDataURL('image/png'), `Mi mes en Fuerza · ${month}`);
 }

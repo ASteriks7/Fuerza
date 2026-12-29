@@ -5,6 +5,7 @@ import { BellRing, Calculator, CalendarDays, Check, ChevronRight, Disc3, Downloa
 import type { Workout } from '../../db/types';
 import { DAY_MS, startOfDay, startOfWeek } from '../../domain/analytics';
 import { nextRoutineDay } from '../../domain/nextDay';
+import { GothicSkyline } from '../../components/ui/GothicSkyline';
 import { db } from '../../db/schema';
 import { getActiveWorkout, startEmptyWorkout } from '../../db/workouts';
 import { startWorkoutFromRoutine } from '../../db/routines';
@@ -64,17 +65,18 @@ export function TrainPage() {
           </span>
         </Link>
       ) : next && nextDay ? (
-        <section className="card overflow-hidden">
-          <div className="bg-gradient-to-br from-accent/20 via-accent/5 to-transparent p-4">
-            <p className="text-xs font-bold tracking-wider text-accent uppercase">Te toca hoy</p>
-            <h2 className="mt-1 text-2xl leading-tight font-black">{nextDay.name}</h2>
+        <section className="card relative overflow-hidden border-accent/25 bg-[radial-gradient(110%_55%_at_65%_62%,rgba(224,40,60,0.38),transparent_70%)]">
+          <GothicSkyline className="pointer-events-none absolute inset-x-0 bottom-[79px] h-24 w-full text-[#050405]" />
+          <div className="relative bg-gradient-to-b from-accent/15 to-transparent p-4 pb-12">
+            <p className="text-xs font-bold tracking-[.25em] text-accent uppercase">Te toca hoy</p>
+            <h2 className="mt-1 font-gothic text-2xl leading-tight font-black tracking-wide">{nextDay.name}</h2>
             <p className="text-sm text-muted">
               {next.routine.name} · {nextDay.exercises.length} {nextDay.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
               {isDeloadWeek(next.routine.deload) && <span className="ml-1 font-semibold text-sky-300">· semana de descarga</span>}
             </p>
             <ExercisePreview ids={nextDay.exercises.map((e) => e.exerciseId)} />
           </div>
-          <div className="grid grid-cols-[1fr_auto] gap-2 p-4 pt-0">
+          <div className="relative grid grid-cols-[1fr_auto] gap-2 bg-[#050405] p-4 pt-3">
             <button onClick={() => void startDay(next.routine.id, nextDay.id)} className="btn btn-primary h-14 text-lg">
               <Play size={22} /> Empezar
             </button>

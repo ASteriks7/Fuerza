@@ -12,7 +12,7 @@ import { NumInput } from '../../components/ui/NumInput';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
-const C = { accent: '#c6f432', line: '#2e2e36', muted: '#9b9ba6', surface: '#16161a', fg: '#f5f5f6' };
+const C = { accent: '#e0283c', line: '#2e2427', muted: '#a2969a', surface: '#110e10', fg: '#eee8e4' };
 const shortDate = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
 const longDate = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' });
 
