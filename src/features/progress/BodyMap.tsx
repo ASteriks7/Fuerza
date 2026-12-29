@@ -47,9 +47,9 @@ const SILHOUETTE: Shape[] = [
 
 const LEVELS = [
   { max: 0, fill: 'var(--color-surface-2)', label: '0' },
-  { max: 5, fill: '#3f4a1c', label: '1-5' },
-  { max: 10, fill: '#6f8a1f', label: '6-10' },
-  { max: 20, fill: '#c6f432', label: '11-20' },
+  { max: 5, fill: '#4a0f18', label: '1-5' },
+  { max: 10, fill: '#8e1a2a', label: '6-10' },
+  { max: 20, fill: '#e0283c', label: '11-20' },
   { max: Infinity, fill: '#f5a524', label: '+20' },
 ];
 const levelOf = (v: number) => LEVELS.find((l) => v <= l.max)!;

@@ -1,30 +1,41 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0e0f12;
-  --color-surface: #17181d;
-  --color-surface-2: #23252c;
-  --color-line: #2d3038;
-  --color-fg: #f4f4f6;
-  --color-muted: #a1a3ad;
-  --color-accent: #c6f432;
-  --color-accent-fg: #0b0b0d;
+  /* Tema gótico: negro profundo, carmesí y blanco hueso. */
+  --color-bg: #070607;
+  --color-surface: #110e10;
+  --color-surface-2: #1c171a;
+  --color-line: #2e2427;
+  --color-fg: #eee8e4;
+  --color-muted: #a2969a;
+  --color-accent: #e0283c;
+  --color-accent-fg: #fff4f4;
+  --color-blood: #8e0f1f;
   --color-ok: #22c55e;
-  --color-danger: #f05252;
+  --color-danger: #ff6b5e;
   --color-warmup: #f5a524;
   --color-top: #a78bfa;
   --color-backoff: #38bdf8;
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-gothic: "Cinzel", "Times New Roman", serif;
 }
 
 @layer base {
   html,
   body {
-    background: var(--color-bg);
+    background-color: var(--color-bg);
     color: var(--color-fg);
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
+  }
+  /* Resplandor carmesí tenue arriba y viñeta oscura abajo, fijos detrás del contenido. */
+  body {
+    background-image:
+      radial-gradient(120% 55% at 50% -12%, rgba(224, 40, 60, 0.16), transparent 62%),
+      radial-gradient(140% 60% at 50% 115%, rgba(0, 0, 0, 0.9), transparent 70%);
+    background-attachment: fixed;
+    min-height: 100dvh;
   }
   button {
     cursor: pointer;
@@ -46,7 +57,7 @@
     @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 font-semibold transition active:scale-[.97] disabled:opacity-40;
   }
   .btn-primary {
-    @apply bg-accent text-accent-fg shadow-[0_6px_20px_-8px_rgba(198,244,50,0.55)];
+    @apply bg-gradient-to-b from-accent to-blood text-accent-fg shadow-[0_8px_24px_-8px_rgba(224,40,60,0.7),inset_0_1px_0_rgba(255,255,255,0.18)];
   }
   .btn-ghost {
     @apply bg-surface-2 text-fg active:bg-line;
@@ -55,23 +66,31 @@
     @apply bg-danger/15 text-danger;
   }
   .card {
-    @apply rounded-3xl border border-white/[.05] bg-surface;
+    @apply rounded-3xl border border-line/80 bg-gradient-to-b from-surface to-[#0b090a] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)];
   }
   /* Icono dentro de un círculo suave de color (cabeceras, filas de menú, accesos). */
   .icon-badge {
     @apply grid size-10 shrink-0 place-items-center rounded-2xl bg-accent/12 text-accent;
   }
   .section-title {
-    @apply flex items-center gap-2 text-lg font-bold;
+    @apply flex items-center gap-2 font-gothic text-lg font-bold tracking-wide;
   }
   .settings-title {
-    @apply flex items-center gap-3 pb-1 text-base font-bold;
+    @apply flex items-center gap-3 pb-1 font-gothic text-base font-bold tracking-wide;
   }
   .settings-title > svg {
     @apply size-8 shrink-0 rounded-xl bg-accent/12 p-1.5 text-accent;
   }
+  /* Título de página con letra gótica y un filo carmesí debajo. */
   .page-title {
-    @apply text-[28px] leading-tight font-black tracking-tight;
+    @apply relative pb-2 font-gothic text-[28px] leading-tight font-black tracking-wide;
+  }
+  .page-title::after {
+    content: "";
+    @apply absolute bottom-0 left-0 h-[2px] w-12 rounded-full bg-gradient-to-r from-accent to-transparent;
+  }
+  .gothic {
+    @apply font-gothic tracking-wide;
   }
   .field {
     @apply h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-base text-fg outline-none placeholder:text-muted focus:border-accent;

@@ -38,7 +38,7 @@ const TABS: { id: Tab; label: string }[] = [
 const TAB_KEY = 'fuerza.progressTab';
 
 // Colores de las gráficas (los atributos SVG no admiten var(--…)). Mismos valores que @theme.
-const C = { accent: '#c6f432', line: '#2e2e36', muted: '#9b9ba6', surface: '#16161a' };
+const C = { accent: '#e0283c', line: '#2e2427', muted: '#a2969a', surface: '#110e10' };
 const REF_DAYS = 120;
 const SLOTS: { slot: SbdSlot; label: string }[] = [
   { slot: 'S', label: 'Sentadilla' },
