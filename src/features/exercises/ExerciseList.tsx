@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, MapPin, Plus, Search } from 'lucide-react';
 import { db } from '../../db/schema';
+import { CategoryAvatar } from '../../components/ui/CategoryAvatar';
 import { useSettings } from '../../db/settings';
 import type { Exercise, ExerciseCategory } from '../../db/types';
 import { CATEGORY_LABELS, EQUIPMENT_LABELS, MUSCLE_LABELS } from '../../lib/labels';
@@ -81,7 +82,7 @@ export function ExerciseList({ onSelect, onCreate, disabledIds = [] }: Props) {
         </div>
       </div>
 
-      <ul className="flex flex-col">
+      <ul className="-mx-2 flex flex-col gap-0.5">
         {filtered.map((e) => {
           const disabled = disabledIds.includes(e.id);
           return (
@@ -89,15 +90,16 @@ export function ExerciseList({ onSelect, onCreate, disabledIds = [] }: Props) {
               <button
                 disabled={disabled}
                 onClick={() => onSelect(e)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 border-b border-line py-2 text-left disabled:opacity-50"
+                className="flex min-h-16 w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition active:bg-surface-2 disabled:opacity-50"
               >
-                <span className="min-w-0">
+                <CategoryAvatar category={e.category} />
+                <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{e.name}</span>
-                  <span className="block text-sm text-muted">
-                    {CATEGORY_LABELS[e.category]} · {EQUIPMENT_LABELS[e.equipment]}
-                    {e.isCustom && ' · Personal'}
+                  <span className="block truncate text-xs text-muted">
+                    {EQUIPMENT_LABELS[e.equipment]}
+                    {e.muscles && ` · ${primaryText(e)}`}
+                    {e.isCustom && <span className="ml-1 rounded-full bg-top/15 px-1.5 py-px text-[10px] font-bold text-top">Propio</span>}
                   </span>
-                  {e.muscles && <span className="block truncate text-xs text-accent/80">{primaryText(e)}</span>}
                 </span>
                 {disabled && <Check size={20} className="shrink-0 text-ok" />}
               </button>

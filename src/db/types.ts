@@ -155,6 +155,8 @@ export type WorkoutStatus = 'active' | 'done';
 export interface Workout {
   id: number;
   routineId?: number;
+  /** Día de la rutina con que se empezó (para sugerir el siguiente). */
+  dayId?: string;
   routineDayId?: string;
   name?: string;
   startedAt: number;

@@ -11,7 +11,7 @@ export function ExercisesPage() {
   return (
     <div className="flex flex-col gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-black">Ejercicios</h1>
+        <h1 className="page-title">Ejercicios</h1>
         <button onClick={() => setCreating('')} className="btn btn-primary h-11">
           <Plus size={20} /> Nuevo
         </button>

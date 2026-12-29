@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Download, Minus, Plus, Upload, Volume2 } from 'lucide-react';
+import { Disc3, Download, Minus, Plus, ShieldCheck, Timer, Upload, Volume2 } from 'lucide-react';
 import { ALL_PLATES, saveSetting, useSettings, type AppSettings } from '../../db/settings';
 import { downloadJson, exportBackup, importBackup, parseBackup, type Backup } from '../../db/backup';
 import { beep, isNativeApp, notificationsSupported, requestNotifyPermission, unlockAudio, vibrate, VIBRATE_REST_DONE } from '../../lib/alerts';
@@ -48,10 +48,12 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <h1 className="text-3xl font-black">Ajustes</h1>
+      <h1 className="page-title">Ajustes</h1>
 
       <section className="card px-4 py-2">
-        <h2 className="pt-2 pb-1 text-sm font-semibold tracking-wide text-muted uppercase">Descanso</h2>
+        <h2 className="settings-title pt-2">
+          <Timer /> Descanso y avisos
+        </h2>
         <Stepper label="Series efectivas" k="restWorkingSec" value={s.restWorkingSec} />
         <Stepper label="Calentamiento" k="restWarmupSec" value={s.restWarmupSec} />
         <Toggle label="Sonido" checked={s.restSound} onChange={(v) => saveSetting('restSound', v)} />
@@ -101,7 +103,9 @@ export function SettingsPage() {
       </section>
 
       <section className="card flex flex-col gap-3 p-4">
-        <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">Discos y cargas</h2>
+        <h2 className="settings-title">
+          <Disc3 /> Discos y cargas
+        </h2>
         <div className="flex flex-col gap-2">
           <span className="font-medium">Discos disponibles</span>
           <div className="flex flex-wrap gap-2">
@@ -147,7 +151,9 @@ export function SettingsPage() {
       <CloudSection />
 
       <section className="card flex flex-col gap-2 p-4">
-        <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">Respaldo</h2>
+        <h2 className="settings-title">
+          <ShieldCheck /> Copia de seguridad
+        </h2>
         <p className="text-sm text-muted">
           Tus datos viven en este dispositivo (y en la nube si activas la sincronización). Exporta un respaldo de vez en cuando.
         </p>

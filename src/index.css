@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0b0b0d;
-  --color-surface: #16161a;
-  --color-surface-2: #222228;
-  --color-line: #2e2e36;
-  --color-fg: #f5f5f6;
-  --color-muted: #9b9ba6;
+  --color-bg: #0e0f12;
+  --color-surface: #17181d;
+  --color-surface-2: #23252c;
+  --color-line: #2d3038;
+  --color-fg: #f4f4f6;
+  --color-muted: #a1a3ad;
   --color-accent: #c6f432;
   --color-accent-fg: #0b0b0d;
   --color-ok: #22c55e;
@@ -43,19 +43,35 @@
 
 @layer components {
   .btn {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-4 font-semibold transition active:scale-[.97] disabled:opacity-40;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-4 font-semibold transition active:scale-[.97] disabled:opacity-40;
   }
   .btn-primary {
-    @apply bg-accent text-accent-fg;
+    @apply bg-accent text-accent-fg shadow-[0_6px_20px_-8px_rgba(198,244,50,0.55)];
   }
   .btn-ghost {
-    @apply bg-surface-2 text-fg;
+    @apply bg-surface-2 text-fg active:bg-line;
   }
   .btn-danger {
     @apply bg-danger/15 text-danger;
   }
   .card {
-    @apply rounded-2xl bg-surface;
+    @apply rounded-3xl border border-white/[.05] bg-surface;
+  }
+  /* Icono dentro de un círculo suave de color (cabeceras, filas de menú, accesos). */
+  .icon-badge {
+    @apply grid size-10 shrink-0 place-items-center rounded-2xl bg-accent/12 text-accent;
+  }
+  .section-title {
+    @apply flex items-center gap-2 text-lg font-bold;
+  }
+  .settings-title {
+    @apply flex items-center gap-3 pb-1 text-base font-bold;
+  }
+  .settings-title > svg {
+    @apply size-8 shrink-0 rounded-xl bg-accent/12 p-1.5 text-accent;
+  }
+  .page-title {
+    @apply text-[28px] leading-tight font-black tracking-tight;
   }
   .field {
     @apply h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-base text-fg outline-none placeholder:text-muted focus:border-accent;

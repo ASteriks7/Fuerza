@@ -91,6 +91,7 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
 
     const workoutId = await db.workouts.add({
       routineId,
+      dayId,
       routineDayId: dayId,
       name: `${routine.name} · ${day.name}`,
       startedAt: now,
