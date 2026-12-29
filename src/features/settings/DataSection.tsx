@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, FileDown, FileUp, FolderOpen, NotebookPen, RefreshCw, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, FileDown, FileUp, FolderOpen, History, NotebookPen, RefreshCw, TriangleAlert } from 'lucide-react';
 import { saveSetting, useSettings } from '../../db/settings';
 import { exportHistoryCsv, importHistory, planHistoryImport, type ImportPlan } from '../../db/historyIO';
 import { FORMAT_LABELS, parseHistoryCsv, type HistoryParse } from '../../domain/historyImport';
@@ -90,7 +90,9 @@ export function DataSection({ onMessage }: { onMessage: (m: { text: string; erro
   return (
     <>
       <section className="card flex flex-col gap-3 p-4">
-        <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">Historial</h2>
+        <h2 className="settings-title">
+          <History /> Historial: exportar e importar
+        </h2>
         <button onClick={() => void exportCsv()} className="btn btn-ghost justify-start">
           <FileDown size={20} /> Exportar historial (CSV para Excel)
         </button>
@@ -104,8 +106,8 @@ export function DataSection({ onMessage }: { onMessage: (m: { text: string; erro
       </section>
 
       <section className="card flex flex-col gap-1 px-4 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-muted uppercase">
-          <NotebookPen size={16} /> Obsidian y copia automática
+        <h2 className="settings-title">
+          <NotebookPen /> Obsidian y copia automática
         </h2>
         {!folderSupported ? (
           <p className="py-2 text-sm text-muted">

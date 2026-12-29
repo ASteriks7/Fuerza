@@ -49,7 +49,7 @@ export function ToolsPage() {
         <button onClick={() => navigate(-1)} className="-ml-2 grid size-11 place-items-center" aria-label="Volver">
           <ArrowLeft size={24} />
         </button>
-        <h1 className="text-3xl font-black">Calculadoras</h1>
+        <h1 className="page-title">Calculadoras</h1>
       </header>
       <div className="grid grid-cols-3 gap-2">
         {TOOLS.map(({ id, label, icon: Icon }) => (

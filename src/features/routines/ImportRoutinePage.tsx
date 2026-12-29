@@ -113,7 +113,7 @@ export function ImportRoutinePage() {
       <Link to="/routines" className="-ml-2 flex h-11 items-center gap-1 text-muted">
         <ChevronLeft size={22} /> Rutinas
       </Link>
-      <h1 className="text-3xl font-black">Importar rutina</h1>
+      <h1 className="page-title">Importar rutina</h1>
       <AiPromptSheet open={aiOpen} onClose={() => setAiOpen(false)} onDone={() => setTab('text')} />
 
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">

@@ -93,7 +93,7 @@ export function ProgressPage() {
 
   return (
     <div className="flex flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <h1 className="text-3xl font-black">Progreso</h1>
+      <h1 className="page-title">Progreso</h1>
       <div className="grid grid-cols-4 gap-1 rounded-xl bg-surface p-1" role="tablist">
         {TABS.map((t) => (
           <button

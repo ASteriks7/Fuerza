@@ -39,20 +39,28 @@ export function Layout() {
         {active && !inWorkout && <ActiveWorkoutPill workout={active} />}
         <RestTimerBar />
         {!inWorkout && (
-          <nav className="grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+          <nav className="grid grid-cols-5 border-t border-white/[.06] bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg">
             {NAV.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  `flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${
-                    isActive ? 'text-accent' : 'text-muted'
+                  `group flex h-[68px] flex-col items-center justify-center gap-1 text-[11px] ${
+                    isActive ? 'font-bold text-fg' : 'font-medium text-muted'
                   }`
                 }
               >
-                <Icon size={22} />
-                {label}
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={`grid h-8 w-14 place-items-center rounded-full transition ${isActive ? 'bg-accent text-accent-fg' : 'group-active:bg-surface-2'}`}
+                    >
+                      <Icon size={20} strokeWidth={isActive ? 2.4 : 2} />
+                    </span>
+                    {label}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>

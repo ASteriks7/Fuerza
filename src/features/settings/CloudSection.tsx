@@ -41,8 +41,8 @@ export function CloudSection() {
 
   return (
     <section className="card flex flex-col gap-2 p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-muted uppercase">
-        <Cloud size={16} /> Nube (Firebase)
+      <h2 className="settings-title">
+        <Cloud /> Nube (Firebase)
       </h2>
 
       {configured && (

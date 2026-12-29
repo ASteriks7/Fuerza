@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, Copy, Download, FileJson, FileSpreadsheet, MessageSquareText, MoreVertical, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
+import { CalendarDays, ChevronLeft, Copy, Download, FileJson, FileSpreadsheet, MessageSquareText, MoreVertical, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 import { db } from '../../db/schema';
 import type { Routine } from '../../db/types';
 import { createRoutine, deleteRoutine, duplicateRoutine } from '../../db/routines';
@@ -25,7 +25,7 @@ export function RoutinesPage() {
         <ChevronLeft size={22} /> Entrenar
       </Link>
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-black">Rutinas</h1>
+        <h1 className="page-title">Rutinas</h1>
         <div className="flex gap-2">
           <Link to="/routines/import" className="btn btn-ghost h-11 border border-line px-3">
             <Download size={20} /> Importar
@@ -37,20 +37,32 @@ export function RoutinesPage() {
       </div>
 
       {routines?.length === 0 && (
-        <p className="py-10 text-center text-muted">
-          Crea tu primera rutina organizada por días o{' '}
-          <Link to="/routines/import" className="font-semibold text-accent">
-            importa una
-          </Link>{' '}
-          (plantillas de fuerza y halterofilia, texto, Excel o archivo).
-        </p>
+        <div className="card mt-4 flex flex-col items-center gap-3 p-8 text-center">
+          <span className="icon-badge size-14 rounded-3xl">
+            <CalendarDays size={28} />
+          </span>
+          <p className="font-bold">Aún no tienes rutinas</p>
+          <p className="text-sm text-muted">
+            Crea una organizada por días o{' '}
+            <Link to="/routines/import" className="font-semibold text-accent">
+              importa una
+            </Link>{' '}
+            (plantillas de fuerza y halterofilia, texto, Excel o archivo).
+          </p>
+        </div>
       )}
 
       {routines?.map((r) => (
-        <div key={r.id} className="card flex items-center gap-2 p-2 pl-4">
-          <Link to={`/routines/${r.id}`} className="min-w-0 flex-1 py-2">
-            <p className="truncate font-bold">{r.name}</p>
-            <p className="truncate text-sm text-muted">{r.days.map((d) => d.name).join(' · ')}</p>
+        <div key={r.id} className="card flex items-center gap-3 p-2 pl-3">
+          <Link to={`/routines/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-2">
+            <span className="icon-badge flex size-12 flex-col items-center justify-center leading-none">
+              <span className="text-lg font-black">{r.days.length}</span>
+              <span className="text-[9px] font-bold uppercase">{r.days.length === 1 ? 'día' : 'días'}</span>
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-bold">{r.name}</span>
+              <span className="block truncate text-sm text-muted">{r.days.map((d) => d.name).join(' · ')}</span>
+            </span>
           </Link>
           <button onClick={() => setMenu(r)} className="grid size-11 place-items-center text-muted" aria-label="Opciones">
             <MoreVertical size={22} />

@@ -29,8 +29,8 @@ export function PlacesSection() {
 
   return (
     <section className="card flex flex-col gap-2 p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-muted uppercase">
-        <MapPin size={16} /> Lugares de entrenamiento
+      <h2 className="settings-title">
+        <MapPin /> Lugares de entrenamiento
       </h2>
       <p className="text-sm text-muted">Con un lugar activo, al agregar ejercicios solo ves los que puedes hacer con su equipo.</p>
       {places.map((p) => (
