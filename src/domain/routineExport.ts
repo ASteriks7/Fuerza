@@ -10,15 +10,15 @@ export type ExportLang = 'es' | 'en';
 const WORDS = {
   es: {
     rest: 'descanso',
-    type: { warmup: 'calentamiento', working: '', top: 'top set', backoff: 'back-off', failure: 'al fallo', drop: 'drop set', restpause: 'rest-pause', cluster: 'cluster' },
-    csvType: { warmup: 'Calentamiento', working: '', top: 'Top', backoff: 'Back-off', failure: 'Fallo', drop: 'Drop set', restpause: 'Rest-pause', cluster: 'Cluster' },
+    type: { warmup: 'calentamiento', working: '', top: 'top set', backoff: 'back-off', failure: 'al fallo', drop: 'drop set', restpause: 'rest-pause', cluster: 'cluster', bilbo: 'bilbo' },
+    csvType: { warmup: 'Calentamiento', working: '', top: 'Top', backoff: 'Back-off', failure: 'Fallo', drop: 'Drop set', restpause: 'Rest-pause', cluster: 'Cluster', bilbo: 'Bilbo' },
     headers: ['Día', 'Ejercicio', 'Series', 'Reps', 'Carga', 'Descanso', 'Tipo', 'Notas'],
     legend: '@8 = RPE 8 · 75% = % del 1RM',
   },
   en: {
     rest: 'rest',
-    type: { warmup: 'warm-up', working: '', top: 'top set', backoff: 'back-off', failure: 'to failure', drop: 'drop set', restpause: 'rest-pause', cluster: 'cluster' },
-    csvType: { warmup: 'Warm-up', working: '', top: 'Top set', backoff: 'Back-off', failure: 'To failure', drop: 'Drop set', restpause: 'Rest-pause', cluster: 'Cluster' },
+    type: { warmup: 'warm-up', working: '', top: 'top set', backoff: 'back-off', failure: 'to failure', drop: 'drop set', restpause: 'rest-pause', cluster: 'cluster', bilbo: 'bilbo' },
+    csvType: { warmup: 'Warm-up', working: '', top: 'Top set', backoff: 'Back-off', failure: 'To failure', drop: 'Drop set', restpause: 'Rest-pause', cluster: 'Cluster', bilbo: 'Bilbo' },
     headers: ['Day', 'Exercise', 'Sets', 'Reps', 'Load', 'Rest', 'Type', 'Notes'],
     legend: '@8 = RPE 8 · 75% = % of 1RM',
   },

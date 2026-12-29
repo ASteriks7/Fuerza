@@ -85,6 +85,8 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
     for (const pe of day.exercises) if (pe.restSec) restByExercise[pe.exerciseId] = pe.restSec;
     const groups: Record<number, string> = {};
     for (const pe of day.exercises) if (pe.superset) groups[pe.exerciseId] = pe.superset;
+    const exerciseNotes: Record<number, string> = {};
+    for (const pe of day.exercises) if (pe.notes?.trim()) exerciseNotes[pe.exerciseId] = pe.notes.trim();
     const supersets = normalizeSupersets(exerciseIds, groups);
 
     const workoutId = await db.workouts.add({
@@ -97,6 +99,7 @@ export async function startWorkoutFromRoutine(routineId: number, dayId: string, 
       exerciseOrder: exerciseIds,
       restByExercise,
       ...(supersets && { supersets }),
+      ...(Object.keys(exerciseNotes).length && { exerciseNotes }),
     });
 
     const sets: Omit<WorkoutSet, 'id'>[] = [];

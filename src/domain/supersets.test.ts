@@ -66,3 +66,9 @@ describe('superseries al importar texto', () => {
     expect(normalizePlanned([pe(1, '_ss'), pe(2, '_ss'), pe(3)]).map((x) => x.superset)).toEqual(['A', 'A', undefined]);
   });
 });
+
+describe('Bilbo al importar texto', () => {
+  it('reconoce el tipo de serie', () => {
+    expect(parseSetType('bilbo')).toBe('bilbo');
+  });
+});

@@ -112,6 +112,7 @@ export function WorkoutPage() {
               exerciseOrder={workout.exerciseOrder}
               supersets={workout.supersets}
               nameOf={(id) => byId.get(id)?.name}
+              note={workout.exerciseNotes?.[exId]}
               onSupersetNext={(from) => {
                 const to = nextInSuperset(from, { exerciseOrder: workout.exerciseOrder, supersets: workout.supersets, workoutSets: sets });
                 if (to != null) setTimeout(() => document.getElementById(`ex-${to}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);

@@ -76,7 +76,7 @@ describe('exportar historial', () => {
   const squat = LIB.find((e) => e.name === 'Sentadilla')!;
   const plank = LIB.find((e) => e.name === 'Plancha')!;
   const at = new Date(2026, 11, 14, 10, 30).getTime();
-  const w: Workout = { id: 1, startedAt: at, endedAt: at + 75 * 60_000, status: 'done', name: 'SBD · Día 1', exerciseOrder: [squat.id, plank.id] };
+  const w: Workout = { id: 1, startedAt: at, endedAt: at + 75 * 60_000, status: 'done', name: 'SBD · Día 1', exerciseOrder: [squat.id, plank.id], exerciseNotes: { [squat.id]: 'pausa 2 s' } };
   const sets: WorkoutSet[] = [
     { id: 1, workoutId: 1, exerciseId: squat.id, order: 0, type: 'warmup', weight: 60, reps: 5, completedAt: at },
     { id: 2, workoutId: 1, exerciseId: squat.id, order: 1, type: 'working', weight: 150, reps: 5, rpe: 8, completedAt: at + 1, e1rm: 185 },
@@ -85,6 +85,7 @@ describe('exportar historial', () => {
 
   it('CSV que se vuelve a importar igual', () => {
     const csv = historyCsv([w], sets, ex);
+    expect(csv.split('\r\n')[1]).toContain(';pausa 2 s');
     expect(csv.split('\r\n')[2]).toBe('2026-12-14;10:30;SBD · Día 1;Sentadilla;2;Efectiva;150;5;;;8;185;');
     const back = parseHistoryCsv(csv);
     expect(back.format).toBe('fuerza');
@@ -97,6 +98,7 @@ describe('exportar historial', () => {
     expect(md).toContain('fecha: 2026-12-14');
     expect(md).toContain('rutina: "SBD"');
     expect(md).toContain('duracion_min: 75');
+    expect(md).toContain('> pausa 2 s');
     expect(md).toContain('volumen_kg: 750');
     expect(md).toContain('| 2 | Efectiva | 150 | 5 | 8 | 185 |');
     expect(md).toContain('| 1 | Efectiva | 0 | 1:15 min |');

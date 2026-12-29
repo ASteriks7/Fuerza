@@ -1,12 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowDown, ArrowUp, CircleHelp, Disc3, Link2, Link2Off, Minus, MoreVertical, Plus, Timer, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Disc3, Link2, Link2Off, Minus, MoreVertical, Pencil, Plus, Replace, StickyNote, Timer, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { ExercisePicker } from '../exercises/ExercisePicker';
+import { ExerciseForm } from '../exercises/ExerciseForm';
+import { NoteSheet } from '../../components/ui/NoteSheet';
 import { useSettings } from '../../db/settings';
 import { RULE_LABELS, suggestByRule } from '../../domain/progressionRules';
 import { ProgressionSheet } from '../exercises/ProgressionSheet';
 import { PlateCalculator } from '../plates/PlateCalculator';
 import type { Exercise, SetType, WorkoutSet } from '../../db/types';
-import { addSet, deleteSet, getPreviousSets, getRecentSessions, moveExercise, removeExercise, toggleSupersetWithNext, updateSet } from '../../db/workouts';
+import { addSet, deleteSet, getPreviousSets, getRecentSessions, moveExercise, removeExercise, replaceExerciseInWorkout, setExerciseNote, toggleSupersetWithNext, updateSet } from '../../db/workouts';
 import { restAfter } from '../../domain/rest';
 import { sayLoad } from '../../lib/voice';
 import { Stopwatch } from './Stopwatch';
@@ -36,6 +39,8 @@ interface Props {
   onSupersetNext: (fromExerciseId: number) => void;
   /** Nombre de otro ejercicio de la sesión (para la voz). */
   nameOf: (exerciseId: number) => string | undefined;
+  /** Nota del ejercicio en esta sesión. */
+  note?: string;
 }
 
 type Sheet =
@@ -46,6 +51,9 @@ type Sheet =
   | { kind: 'guide' }
   | { kind: 'stopwatch' }
   | { kind: 'progression' }
+  | { kind: 'note' }
+  | { kind: 'replace' }
+  | { kind: 'edit' }
   | null;
 
 export function ExerciseCard({
@@ -61,6 +69,7 @@ export function ExerciseCard({
   supersets,
   onSupersetNext,
   nameOf,
+  note,
 }: Props) {
   const prevSets = useLiveQuery(() => getPreviousSets(exercise.id, workoutId), [exercise.id, workoutId]) ?? [];
   const sessions = useLiveQuery(() => getRecentSessions(exercise.id, workoutId), [exercise.id, workoutId]) ?? [];
@@ -108,7 +117,8 @@ export function ExerciseCard({
     });
 
   // Progresión de cargas: sugerencia para las series principales pendientes.
-  const mainPending = sets.filter((s) => s.completedAt == null && (s.type === 'working' || s.type === 'top' || s.type === 'failure'));
+  const isMain = (s: WorkoutSet) => s.type === 'working' || s.type === 'top' || s.type === 'failure' || s.type === 'bilbo';
+  const mainPending = sets.filter((s) => s.completedAt == null && isMain(s));
   const firstMain = sets.find((s) => s.type === 'working' || s.type === 'top' || s.type === 'failure');
   const suggestion = useMemo(
     () =>
@@ -123,7 +133,7 @@ export function ExerciseCard({
     [sessions, exercise.progression, loadIncrement, firstMain?.reps, firstMain?.target, exercise.sbdSlot, unit],
   );
   const bodyweight = suggestion?.weight === 0;
-  const mainAll = sets.filter((s) => s.type === 'working' || s.type === 'top' || s.type === 'failure');
+  const mainAll = sets.filter(isMain);
   const setsOk = suggestion?.sets == null || mainAll.length === suggestion.sets;
   const alreadyApplied =
     !!suggestion &&
@@ -132,7 +142,9 @@ export function ExerciseCard({
   const showSuggestion = !deload && !!suggestion && mainPending.length > 0;
   const applySuggestion = async () => {
     if (!suggestion) return;
-    const values = bodyweight ? { reps: suggestion.reps } : { weight: suggestion.weight, reps: suggestion.reps };
+    const values: Partial<WorkoutSet> = bodyweight ? { reps: suggestion.reps } : { weight: suggestion.weight, reps: suggestion.reps };
+    // Bilbo: la serie queda marcada como serie a máximas reps.
+    if (suggestion.rule === 'bilbo') values.type = 'bilbo';
     for (const s of mainPending) await updateSet(s.id, values);
     // Progresión por volumen: ajusta el número de series principales.
     if (suggestion.sets != null) {
@@ -206,6 +218,16 @@ export function ExerciseCard({
           </button>
         </div>
       </header>
+      {note && (
+        <button
+          onClick={() => setSheet({ kind: 'note' })}
+          className="mx-1 mb-2 flex w-[calc(100%-0.5rem)] items-start gap-2 rounded-lg bg-surface-2 px-3 py-2 text-left text-sm text-fg"
+          aria-label="Editar nota del ejercicio"
+        >
+          <StickyNote size={16} className="mt-0.5 shrink-0 text-accent" />
+          <span className="whitespace-pre-wrap">{note}</span>
+        </button>
+      )}
 
       {showSuggestion && (
         <div className="mx-1 mb-2 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2">
@@ -344,6 +366,15 @@ export function ExerciseCard({
           >
             <ArrowDown size={20} /> Mover abajo
           </button>
+          <button onClick={() => setSheet({ kind: 'note' })} className="btn btn-ghost justify-start">
+            <StickyNote size={20} /> {note ? 'Editar nota' : 'Agregar nota'}
+          </button>
+          <button onClick={() => setSheet({ kind: 'replace' })} className="btn btn-ghost justify-start">
+            <Replace size={20} /> Reemplazar ejercicio
+          </button>
+          <button onClick={() => setSheet({ kind: 'edit' })} className="btn btn-ghost justify-start">
+            <Pencil size={20} /> Editar ejercicio
+          </button>
           <button onClick={() => setSheet({ kind: 'progression' })} className="btn btn-ghost justify-start">
             <TrendingUp size={20} /> Progresión: {RULE_LABELS[exercise.progression?.kind ?? 'auto'].label}
           </button>
@@ -371,6 +402,27 @@ export function ExerciseCard({
       </BottomSheet>
 
       <ProgressionSheet open={sheet?.kind === 'progression'} onClose={close} exercise={exercise} />
+
+      <NoteSheet
+        open={sheet?.kind === 'note'}
+        onClose={close}
+        title={`Nota · ${exercise.name}`}
+        initial={note}
+        onSave={(t) => void setExerciseNote(workoutId, exercise.id, t)}
+      />
+
+      <ExercisePicker
+        open={sheet?.kind === 'replace'}
+        onClose={close}
+        disabledIds={exerciseOrder}
+        title={`Reemplazar ${exercise.name} por…`}
+        onSelect={(id) => {
+          void replaceExerciseInWorkout(workoutId, exercise.id, id);
+          close();
+        }}
+      />
+
+      <ExerciseForm open={sheet?.kind === 'edit'} exercise={exercise} onClose={close} />
 
       <Stopwatch
         open={sheet?.kind === 'stopwatch'}

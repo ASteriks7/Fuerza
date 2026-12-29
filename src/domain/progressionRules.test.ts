@@ -58,3 +58,13 @@ describe('manual y automática', () => {
     expect(suggestByRule(undefined, ctx([ses(1, [[100, 5, 8]])]))).toMatchObject({ weight: 102.5, rule: 'auto' });
   });
 });
+
+describe('Bilbo', () => {
+  it('sube mientras llega a 15 reps y reinicia el ciclo cuando no', () => {
+    const rule = { kind: 'bilbo' as const };
+    expect(suggestByRule(rule, ctx([ses(3, [[60, 20]])]))).toMatchObject({ weight: 62.5, sets: 1, kind: 'up' });
+    // Ciclo: 60 → 62.5 → 65 → 67.5 (12 reps) ⇒ reinicia en 60 + 5 = 65.
+    const s = [ses(4, [[67.5, 12]]), ses(3, [[65, 15]]), ses(2, [[62.5, 18]]), ses(1, [[60, 22]]), ses(0, [[80, 5]])];
+    expect(suggestByRule(rule, ctx(s))).toMatchObject({ weight: 65, sets: 1, kind: 'down' });
+  });
+});

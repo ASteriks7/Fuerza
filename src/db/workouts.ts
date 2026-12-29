@@ -223,6 +223,73 @@ export function normalizeSupersets(order: number[], groups: Record<number, strin
   return Object.keys(out).length ? out : undefined;
 }
 
+/** Guarda (o borra, si viene vacía) la nota de un ejercicio en la sesión. */
+export async function setExerciseNote(workoutId: number, exerciseId: number, note: string | undefined): Promise<void> {
+  await db.transaction('rw', db.workouts, async () => {
+    const w = await db.workouts.get(workoutId);
+    if (!w) return;
+    const notes = { ...(w.exerciseNotes ?? {}) };
+    if (note) notes[exerciseId] = note;
+    else delete notes[exerciseId];
+    await db.workouts.update(workoutId, { exerciseNotes: Object.keys(notes).length ? notes : undefined });
+  });
+}
+
+/**
+ * Reemplaza un ejercicio de la sesión por otro.
+ * - Sin series hechas: se cambia en su lugar y conserva series pendientes, descanso, nota y superserie.
+ * - Con series hechas: esas quedan en el ejercicio original y el nuevo se inserta justo después con
+ *   las series pendientes.
+ * El peso de las series que pasan al nuevo se borra (no es comparable) y se guardan reps, tipo y objetivo.
+ * Devuelve false si el nuevo ya está en la sesión.
+ */
+export async function replaceExerciseInWorkout(workoutId: number, oldId: number, newId: number): Promise<boolean> {
+  return db.transaction('rw', db.workouts, db.sets, db.exercises, async () => {
+    const w = await db.workouts.get(workoutId);
+    if (!w || oldId === newId || w.exerciseOrder.includes(newId)) return false;
+    const unit = unitFor(await db.exercises.get(newId));
+    const sets = await setsFor(workoutId, oldId);
+    const done = sets.filter((s) => s.completedAt != null);
+    const pending = sets.filter((s) => s.completedAt == null);
+    const moveKey = <T>(rec: Record<number, T> | undefined, keep: boolean): Record<number, T> | undefined => {
+      if (!rec || rec[oldId] === undefined) return rec;
+      const out = { ...rec, [newId]: rec[oldId] };
+      if (!keep) delete out[oldId];
+      return out;
+    };
+    const order = [...w.exerciseOrder];
+    const i = order.indexOf(oldId);
+    if (done.length === 0) order[i] = newId;
+    else order.splice(i + 1, 0, newId);
+    // Si no hay pendientes y ya hizo series, el nuevo empieza con las mismas series vacías.
+    const toMove = pending.length ? pending : done.map((s) => ({ ...s, id: undefined as unknown as number }));
+    let n = 0;
+    for (const s of toMove.sort((a, b) => a.order - b.order)) {
+      const patch: Partial<WorkoutSet> = { exerciseId: newId, order: n++, weight: undefined, completedAt: undefined, e1rm: undefined, rpe: undefined };
+      if (unit) patch.unit = unit;
+      if (s.id) {
+        await db.sets.update(s.id, patch);
+        if (!unit) await db.sets.where('id').equals(s.id).modify((x) => void delete x.unit);
+      } else {
+        const { id: _drop, ...rest } = s;
+        const row = { ...rest, ...patch } as Omit<WorkoutSet, 'id'>;
+        if (!unit) delete row.unit;
+        await db.sets.add(row as WorkoutSet);
+      }
+    }
+    const keep = done.length > 0;
+    let supersets = w.supersets;
+    if (supersets?.[oldId] && !keep) supersets = moveKey(supersets, false);
+    await db.workouts.update(workoutId, {
+      exerciseOrder: order,
+      restByExercise: moveKey(w.restByExercise, keep),
+      exerciseNotes: moveKey(w.exerciseNotes, keep),
+      supersets: normalizeSupersets(order, supersets ?? {}),
+    });
+    return true;
+  });
+}
+
 export async function moveExercise(workoutId: number, exerciseId: number, dir: -1 | 1): Promise<void> {
   const workout = await db.workouts.get(workoutId);
   if (!workout) return;
